@@ -511,6 +511,7 @@ function viewCat(c){
  ${canWrite?`<button class="add-card" data-act="newPage" data-cat="${esc(c.id)}">${ic('plus',28)}<span>${esc(t('addPage'))}</span></button>`:''}</div>
  ${!ps.length?`<p class="note" style="margin-top:12px">${esc(t('noPages'))}</p>`:''}</section>`}
 function lockWall(p){return `<div class="wrap"><form class="lockwall" data-form="unlock" data-id="${esc(p.id)}">${ic('lock',72)}<h2>${esc(t('locked'))}</h2><p class="note">${esc(t('lockedSub'))}</p><input id="pw" type="password" autocomplete="off" aria-label="${esc(t('secretCode'))}" placeholder="${esc(t('secretCode'))}"><p class="err" id="pwErr" hidden>${esc(t('wrongCode'))}</p><button class="btn" type="submit">${esc(t('unlock'))}</button></form></div>`}
+function hasDates(p){if(p.type==='trip')return true;try{return fieldsFor(p).some(f=>f.type==='date')}catch(e){return false}}
 function viewPage(p){
  const c=cats.get(p.cat);const unlocked=!p.private||keys[p.id];const m=pageMeta(p)||{};
  const isTrip=p.type==='trip';
@@ -518,7 +519,7 @@ function viewPage(p){
  <div class="ph-row"><div><h1>${p.private?ic('lock',28)+' ':''}${esc(ptitle(p))}</h1>
  ${isTrip&&unlocked&&m.start?`<p><b>${fmtD(m.start,{day:'numeric',month:'long'})}${m.end?' – '+fmtD(m.end,{day:'numeric',month:'long',year:'numeric'}):''}</b></p>`:''}
  ${unlocked&&(m.tagline||pdesc(p))?`<p>${esc(nm(m.tagline)||pdesc(p))}</p>`:''}</div>
- <div class="tools" style="margin:0">${unlocked&&okUrl(m.link)?`<a class="btn ghost" href="${esc(m.link)}" target="_blank" rel="noopener">${ic('ext',18)}${esc(t('openSite'))}</a>`:''}${canWrite&&unlocked?`<button class="icon-btn" data-act="editPage" data-id="${esc(p.id)}" aria-label="${esc(t('editPage'))}">${ic('edit')}</button>`:''}</div></div></div></section>`;
+ <div class="tools" style="margin:0">${unlocked&&hasDates(p)?`<a class="btn ghost" href="#calendar">${ic('cal',18)}${esc(t('calendar'))}</a>`:''}${unlocked&&okUrl(m.link)?`<a class="btn ghost" href="${esc(m.link)}" target="_blank" rel="noopener">${ic('ext',18)}${esc(t('openSite'))}</a>`:''}${canWrite&&unlocked?`<button class="icon-btn" data-act="editPage" data-id="${esc(p.id)}" aria-label="${esc(t('editPage'))}">${ic('edit')}</button>`:''}</div></div></div></section>`;
  if(!unlocked)return head+lockWall(p);
  let body='';
  if(isTrip)body=viewTrip(p);else if(p.type==='gallery')body=viewGallery(p);else if(p.type==='link')body=viewLink(p,m);else body=viewList(p);
