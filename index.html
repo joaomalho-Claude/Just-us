@@ -857,7 +857,7 @@ const rangeTxt=(a,b,o)=>fmtD(a,o)+(b&&b!==a?' → '+fmtD(b,o):'');
 function agreedHome(){const now=new Date();now.setHours(0,0,0,0);const out=[];
  for(const i of items.values()){const p=pages.get(i.page);if(!p||p.private||isTravel(p))continue;const d=i.data||{};if(d.done||!agreed(d))continue;const dt=parseD(d.wantedJ);const de=parseD(d.endJ)||dt;if(!dt||de<now)continue;out.push({i,p,d:loc(d),dt})}
  out.sort((a,b)=>a.dt-b.dt);
- return `<section class="wrap sec" style="padding-bottom:0"><div class="sec-h"><div><h2>${esc(t('agreedHome'))}</h2><p>${esc(t('agreedSub'))}</p></div></div>${out.length?'':`<div class="empty">${esc(t('noAgreed'))}</div>`}<div class="agr">${out.slice(0,8).map(({p,d,dt})=>`<a href="#p-${esc(p.id)}"><span class="dd">${dt.getDate()}<small>${esc(dt.toLocaleDateString(locale(),{month:'short'}))}</small></span><span><b>${esc(d.title||'')}</b><br><span class="note">${d.endJ&&d.endJ!==d.wantedJ?esc(t('untilD',{d:fmtD(d.endJ,{day:'numeric',month:'short'})})):esc(dt.toLocaleDateString(locale(),{weekday:'long'}))} · ${esc(ptitle(p))}</span></span></a>`).join('')}</div></section>`}
+ return `<section class="wrap sec" style="padding-bottom:0"><div class="sec-h"><div><h2>${esc(t('agreedHome'))}</h2><p>${esc(t('agreedSub'))}</p></div></div>${out.length?'':`<div class="empty">${esc(t('noAgreed'))}</div>`}<div class="agr">${out.slice(0,8).map(({i,p,d,dt})=>`<a href="#p-${esc(p.id)}" data-pc="${esc(i.id)}"><span class="dd">${dt.getDate()}<small>${esc(dt.toLocaleDateString(locale(),{month:'short'}))}</small></span><span><b>${esc(d.title||'')}</b><br><span class="note">${d.endJ&&d.endJ!==d.wantedJ?esc(t('untilD',{d:fmtD(d.endJ,{day:'numeric',month:'short'})})):esc(dt.toLocaleDateString(locale(),{weekday:'long'}))} · ${esc(ptitle(p))}</span></span></a>`).join('')}</div></section>`}
 let lastPick='';
 function pickFor(pageId){const p=pages.get(pageId);if(!p)return;const th=themeSel[p.id]||'';
  let pool=itemsOf(p.id).filter(i=>{const d=itemData(i);return d&&!d.done&&(!th||d.theme===th)});
@@ -1001,7 +1001,10 @@ function viewCal(){const now=new Date();if(!calMonth)calMonth=new Date(now.getFu
  <div class="calg">${wds.map(w=>`<div class="wd">${esc(w)}</div>`).join('')}${cells}</div>
  <div class="cleg"><span><i class="ev-ag"></i>${esc(t('agreed'))}</span><span><i class="ev-j"></i>João</span><span><i class="ev-i"></i>Irene</span><span><i class="ev-trip"></i>${esc(t('calTrip'))}</span><span><i class="ev-mem"></i>${esc(t('memories'))}</span></div>
  ${calSel?`<h3 style="margin:16px 0 0">${esc(fmtD(calSel,{weekday:'long',day:'numeric',month:'long'}))}</h3><div class="cday-list">${sel.length?sel.map(e=>`<a href="${esc(e.h)}" ${e.pc?`data-pc="${esc(e.pc)}"`:e.trip?`data-pct="${esc(e.trip)}"`:''}><i class="ev-${e.c}"></i><span><b>${esc(e.t)}</b><br><span class="note">${esc(e.sub||'')}${e.done?' · ✓':''}</span></span></a>`).join(''):`<div class="empty">${esc(t('calNone'))}</div>`}</div>`:''}</section>`}
-document.addEventListener('click',e=>{const pc=e.target.closest('[data-pc],[data-pct]');if(pc&&!pc.closest('dialog')){e.preventDefault();e.stopImmediatePropagation();if(pc.dataset.pc)openPc(pc.dataset.pc);else openTripPc(pc.dataset.pct);return}
+document.addEventListener('click',e=>{const pc=e.target.closest('[data-pc],[data-pct],[data-photo]');if(pc&&!pc.closest('dialog')){const id=pc.dataset.pc||pc.dataset.photo;const it=id&&items.get(id);const pg=it&&pages.get(it.page);
+  if(id&&(!it||(pg&&pg.private&&!keys[pg.id])))return;
+  e.preventDefault();e.stopImmediatePropagation();if(pc.closest('#npanel')){nOpen=false;renderBell()}
+  if(pc.dataset.photo){viewPhoto(id)}else if(pc.dataset.pc)openPc(id);else openTripPc(pc.dataset.pct);return}
  const b=e.target.closest('[data-act=calNav],[data-act=calDay]');if(!b)return;e.stopImmediatePropagation();
  if(b.dataset.act==='calDay'){calSel=calSel===b.dataset.v?'':b.dataset.v;const d=parseD(b.dataset.v);if(d&&calMonth&&(d.getMonth()!==calMonth.getMonth()||d.getFullYear()!==calMonth.getFullYear()))calMonth=new Date(d.getFullYear(),d.getMonth(),1);render();return}
  const v=+b.dataset.v;const now=new Date();if(!v){calMonth=new Date(now.getFullYear(),now.getMonth(),1);calSel=ymd(now)}else{const m=calMonth||new Date(now.getFullYear(),now.getMonth(),1);calMonth=new Date(m.getFullYear(),m.getMonth()+v,1);calSel=''}render()},true);
@@ -1034,7 +1037,7 @@ const NICON={add:'✨',done:'✅',mem:'📸',love:'❤️',rate:'⭐',edit:'✏�
 function notifEvents(){const ev=[];
  for(const i of items.values()){const p=pages.get(i.page);if(!p)continue;
   const raw=p.private?null:(i.data||{});const d=raw?loc(raw):null;const title=d?(d.title||d.caption||(p.type==='gallery'?t('aPhoto'):'')):'';
-  const mk=(who,at,act)=>{if(!who||who===me||!at)return;ev.push({who,at:+at,act,h:'#p-'+p.id,priv:!!p.private,title,page:p.private?'':ptitle(p)})};
+  const mk=(who,at,act)=>{if(!who||who===me||!at)return;ev.push({who,at:+at,act,h:'#p-'+p.id,priv:!!p.private,title,page:p.private?'':ptitle(p),id:p.private?'':i.id,gal:p.type==='gallery'})};
   mk(i.by,i.at,'add');if(i.eat&&i.eact&&i.eact!=='add'&&(!i.at||i.eat-i.at>3000))mk(i.eby,i.eat,i.eact)}
  for(const p of pages.values()){if(p.by&&p.by!==me&&p.at)ev.push({who:p.by,at:+p.at,act:'page',h:'#p-'+p.id,priv:!!p.private,title:'',page:p.private?'':ptitle(p)})}
  return ev.sort((a,b)=>b.at-a.at)}
@@ -1045,7 +1048,7 @@ function ago(ts){const s=(ts-Date.now())/1000;const rtf=new Intl.RelativeTimeFor
 function renderBell(){const b=$('#bell');if(!b)return;const ev=notifEvents();loadNames(ev.slice(0,20).map(e=>e.who));const n=ev.filter(e=>e.at>seenAt).length;const bd=$('#nbadge');
  bd.hidden=!n;bd.textContent=n>9?'9+':String(n);b.setAttribute('aria-label',t('notifs')+(n?' ('+n+')':''));b.setAttribute('aria-expanded',nOpen);
  const pn=$('#npanel');pn.hidden=!nOpen;if(!nOpen)return;const last=ev.slice(0,5);
- pn.innerHTML=`<h2>${esc(t('notifs'))}</h2>${last.length?last.map(e=>`<a href="${esc(e.h)}" class="${e.at>(renderBell.prev||0)?'new':''}"><span class="ni">${e.priv?'🔒':NICON[e.act]||'•'}</span><span>${esc(notifText(e))}<small>${esc(ago(e.at))}</small></span></a>`).join(''):`<p class="note" style="padding:0 10px 10px">${esc(t('noNotifs'))}</p>`}`}
+ pn.innerHTML=`<h2>${esc(t('notifs'))}</h2>${last.length?last.map(e=>`<a href="${esc(e.h)}" ${e.id?(e.gal?`data-photo="${esc(e.id)}"`:`data-pc="${esc(e.id)}"`):''} class="${e.at>(renderBell.prev||0)?'new':''}"><span class="ni">${e.priv?'🔒':NICON[e.act]||'•'}</span><span>${esc(notifText(e))}<small>${esc(ago(e.at))}</small></span></a>`).join(''):`<p class="note" style="padding:0 10px 10px">${esc(t('noNotifs'))}</p>`}`}
 function openBell(){nOpen=!nOpen;if(nOpen){renderBell.prev=seenAt;seenAt=Date.now();if(db&&me)db.doc('settings/seen_'+me).set({at:seenAt}).catch(e=>console.warn(e))}renderBell()}
 document.addEventListener('click',e=>{if(e.target.closest('#bell')){openBell();return}if(nOpen&&!e.target.closest('#npanel')){nOpen=false;renderBell()}else if(nOpen&&e.target.closest('#npanel a')){nOpen=false;renderBell()}});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&nOpen){nOpen=false;renderBell();$('#bell').focus()}});
@@ -1076,13 +1079,13 @@ function searchHits(q){const n=norm(q).trim();if(n.length<2)return [];const word
  for(const p of pages.values()){if(p.private)continue;const c=cats.get(p.cat);if(ok([p.title&&typeof p.title==='object'?Object.values(p.title).join(' '):p.title||'',typeof p.desc==='string'?p.desc:Object.values(p.desc||{}).join(' ')]))hits.push({h:'#p-'+p.id,title:ptitle(p),sub:c?nm(c.name):''})}
  for(const i of items.values()){const p=pages.get(i.page);if(!p||p.private)continue;const raw=i.data||{};const tx=itemTexts(raw);if(!tx.length||!ok(tx))continue;const d=loc(raw);
   const snip=[d.text,d.address,d.caption,d.mem&&d.mem.text].find(v=>v&&words.some(w=>norm(v).includes(w)))||d.text||'';
-  hits.push({h:'#p-'+p.id,title:d.title||d.caption||t('kind_'+p.type),sub:ptitle(p)+(raw.done?' · ✓':''),snip})}
+  hits.push({h:'#p-'+p.id,title:d.title||d.caption||t('kind_'+p.type),sub:ptitle(p)+(raw.done?' · ✓':''),snip,pc:p.type==='gallery'?'':i.id,photo:p.type==='gallery'?i.id:''})}
  return hits.slice(0,80)}
 function hl(text,q){let h=esc(text);for(const w of norm(q).split(/\s+/).filter(x=>x.length>1)){const src=norm(text);const idx=src.indexOf(w);if(idx<0)continue;const a=esc(text.slice(0,idx)),b=esc(text.slice(idx,idx+w.length)),c=esc(text.slice(idx+w.length));h=a+'<mark>'+b+'</mark>'+c;break}return h}
 function viewSearch(){return `<section class="ph"><div class="wrap">${crumbs([{t:t('search')}])}<h1>${esc(t('search'))}</h1><p>${esc(t('searchSub'))}</p></div></section>
  <section class="wrap sec"><div class="sres" id="sres" aria-live="polite" style="margin-top:0"></div></section>`}
 function fillSearch(){const el=$('#sres');if(!el)return;const q=searchQ;const hits=searchHits(q);
- el.innerHTML=norm(q).trim().length<2?'':hits.length?hits.map(x=>`<a href="${esc(x.h)}"><b>${hl(String(x.title||''),q)}</b><span class="note">${esc(x.sub||'')}</span>${x.snip?`<div class="txt" style="margin-top:4px">${hl(String(x.snip).slice(0,160),q)}</div>`:''}</a>`).join(''):`<div class="empty">${esc(t('noResults'))}</div>`}
+ el.innerHTML=norm(q).trim().length<2?'':hits.length?hits.map(x=>`<a href="${esc(x.h)}" ${x.pc?`data-pc="${esc(x.pc)}"`:x.photo?`data-photo="${esc(x.photo)}"`:''}><b>${hl(String(x.title||''),q)}</b><span class="note">${esc(x.sub||'')}</span>${x.snip?`<div class="txt" style="margin-top:4px">${hl(String(x.snip).slice(0,160),q)}</div>`:''}</a>`).join(''):`<div class="empty">${esc(t('noResults'))}</div>`}
 document.addEventListener('input',e=>{if(e.target.id==='q'){searchQ=e.target.value;fillSearch()}});
 document.addEventListener('submit',e=>{const f=e.target;if(f.dataset.form!=='search')return;e.preventDefault();e.stopImmediatePropagation();searchQ=f.elements.q.value;location.hash='search'},true);
 
