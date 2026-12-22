@@ -256,7 +256,7 @@ theme:{k:'theme',type:'select',l:'theme',opts:['travel','food','dates','exp','ad
 wantedJ:{k:'wantedJ',type:'date',l:'wantedJ'},possibleJ:{k:'possibleJ',type:'text',l:'possibleJ'},wantedI:{k:'wantedI',type:'date',l:'wantedI'},possibleI:{k:'possibleI',type:'text',l:'possibleI'},watched:{k:'done',type:'check',l:'watched'},readDone:{k:'done',type:'check',l:'readDone'},author:{k:'author',type:'text',l:'author'}
 };
 const TYPES={
-trip:{icon:'plane'},dates:{icon:'heart',fields:[F.title,F.text,F.address,F.maps,F.cost,F.wantedJ,F.possibleJ,F.wantedI,F.possibleI,F.next,F.rateJ,F.rateI,F.done],rated:1},
+trip:{icon:'plane'},dates:{icon:'heart',fields:[F.title,F.text,F.theme,F.address,F.maps,F.cost,F.wantedJ,F.possibleJ,F.wantedI,F.possibleI,F.next,F.rateJ,F.rateI,F.done],rated:1},
 plans:{icon:'plane',fields:[F.title,F.text,F.location,F.maps,F.wantedJ,F.possibleJ,F.wantedI,F.possibleI,F.rateJ,F.rateI,F.done],rated:1,look:'place'},
 try:{icon:'star',fields:[F.title,F.text,F.theme,F.location,F.maps,F.rateJ,F.rateI,F.done],rated:1},
 wish:{icon:'gift',fields:[F.title,F.text,F.rateJ,F.rateI,F.link,F.done],rated:1},
@@ -482,11 +482,11 @@ function viewList(p){const ty=TYPES[p.type]||TYPES.notes;const fields=fieldsFor(
  let arr=itemsOf(p.id);const isDone=i=>{const d=itemData(i);return !!(d&&d.done)};
  const nDone=nr?0:arr.filter(isDone).length;const dv=!nr&&doneSel[p.id];
  if(!nr)arr=arr.filter(i=>dv?isDone(i):!isDone(i));
- const th=p.type==='try'?themeSel[p.id]||'':'';if(th)arr=arr.filter(i=>(itemData(i)||{}).theme===th);
+ const th=(p.type==='try'||p.type==='dates')?themeSel[p.id]||'':'';if(th)arr=arr.filter(i=>(itemData(i)||{}).theme===th);
  arr=sortItems(p,arr,rated);const s=sortSel[p.id]||(rated?'top':'new');const P=esc(p.id);
  const ty2=nr?{...ty,_nr:1}:ty;
  return `<div class="tools">${canWrite&&!dv?`<button class="btn lemon" data-act="newItem" data-page="${P}">${ic('plus',18)}${esc(t('addItem'))}</button>`:''}${!nr?`<button class="btn ${dv?'':'ghost'} sm" data-act="doneList" data-page="${P}" aria-pressed="${!!dv}">${dv?'← '+esc(t('backToList')):ic('tick',16)+esc(t('doneList'))+' · '+nDone}</button>`:''}<span class="sp"></span>${rated?`<div class="pills" role="group"><button data-act="sort" data-v="top" data-page="${P}" aria-pressed="${s==='top'}">${esc(t('sortTop'))}</button><button data-act="sort" data-v="new" data-page="${P}" aria-pressed="${s==='new'}">${esc(t('sortNew'))}</button></div>`:''}</div>
- ${p.type==='try'?`<div class="pills" role="group" aria-label="${esc(t('theme'))}" style="margin:-4px 0 14px"><button data-act="theme" data-v="" data-page="${P}" aria-pressed="${!th}">${esc(t('allThemes'))}</button>${F.theme.opts.map(o=>`<button data-act="theme" data-v="${o}" data-page="${P}" aria-pressed="${th===o}">${esc(t('th_'+o))}</button>`).join('')}</div>`:''}
+ ${(p.type==='try'||p.type==='dates')?`<div class="pills" role="group" aria-label="${esc(t('theme'))}" style="margin:-4px 0 14px"><button data-act="theme" data-v="" data-page="${P}" aria-pressed="${!th}">${esc(t('allThemes'))}</button>${F.theme.opts.map(o=>`<button data-act="theme" data-v="${o}" data-page="${P}" aria-pressed="${th===o}">${esc(t('th_'+o))}</button>`).join('')}</div>`:''}
  ${arr.length?`<div class="items">${arr.map(i=>ty.look&&ty.look!=='place'?mediaCard(i,ty2):itemCard(i,fields)).join('')}</div>`:`<div class="empty">${esc(dv?t('noneDone'):t('empty'))}</div>`}`}
 function viewTrip(p){const tab=tabSel[p.id]||'day';const tb=TRIP_TABS.find(x=>x.k===tab)||TRIP_TABS[0];
  const all=itemsOf(p.id);const arr=all.filter(i=>(i.kind||'note')===tb.k);
