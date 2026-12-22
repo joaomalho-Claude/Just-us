@@ -234,6 +234,7 @@ body.dragging{cursor:grabbing}body.dragging *{cursor:grabbing!important}
 .cday-list{margin-top:16px;display:grid;gap:8px}.cday-list a{display:flex;gap:10px;align-items:center;padding:10px 14px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);color:inherit;text-decoration:none}
 .cday-list a i{flex:none;width:12px;height:12px;border-radius:4px}
 @media (max-width:720px){.cday{min-height:54px}.cday .cev{display:none}.cday .cdots{display:flex}}
+.tstrip{background:var(--bg);border-bottom:1.5px solid var(--line)}.tstrip .wrap{padding-top:10px;padding-bottom:10px}
 .agr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:12px}
 .agr a{display:flex;gap:14px;align-items:center;padding:12px 16px;border-radius:16px;background:var(--card);border:1.5px solid var(--line);color:inherit;text-decoration:none}
 .agr .dd{display:grid;place-items:center;min-width:58px;height:58px;border-radius:14px;background:var(--coral);color:#fff;font:700 24px/1 'Young Serif',serif}
@@ -482,6 +483,7 @@ function render(){
  else if(r.v==='cat'&&cats.get(r.id))html=viewCat(cats.get(r.id));
  else if(r.v==='page'&&pages.get(r.id))html=viewPage(pages.get(r.id));
  else html=viewHome();
+ if(db&&r.v!=='home'&&r.v!=='search')html=topStrip(r.v)+html;
  if(document.activeElement&&document.activeElement.id==='pw'&&render.last===location.hash)return;
  const y=scrollY;$('#main').innerHTML=html;
  if(render.last===location.hash)scrollTo(0,y);else scrollTo(0,0);render.last=location.hash;
@@ -992,6 +994,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=
  if(d.rateJ===undefined&&d.rate!==undefined&&d.rate!==null&&d.rate!==''&&x==='I')nd.rateJ=+d.rate;if('rate' in nd)delete nd.rate;
  qOpen='';await guard(()=>saveItem(i.page,i.id,nd,null,keys[i.page]));render()},true);
 
+function topStrip(v){const u=unread();return `<div class="tstrip"><div class="wrap"><form data-form="search" class="sbar" role="search"><input type="search" name="q" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}"><button class="btn" type="submit">${esc(t('search'))}</button>${v!=='msgs'?`<a class="btn ghost hsc" href="#messages">${ic('heart',18)}${esc(t('messages'))}${u?` <span class="chip lock">${u}</span>`:''}</a>`:''}</form></div></div>`}
 /* ---------- search ---------- */
 let searchQ='';
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
