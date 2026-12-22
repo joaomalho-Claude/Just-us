@@ -483,7 +483,7 @@ function render(){
  else if(r.v==='cat'&&cats.get(r.id))html=viewCat(cats.get(r.id));
  else if(r.v==='page'&&pages.get(r.id))html=viewPage(pages.get(r.id));
  else html=viewHome();
- if(db&&r.v!=='home'&&r.v!=='search')html=topStrip(r.v)+html;
+ if(db)html=topStrip(r.v)+html;
  if(document.activeElement&&document.activeElement.id==='pw'&&render.last===location.hash)return;
  const y=scrollY;$('#main').innerHTML=html;
  if(render.last===location.hash)scrollTo(0,y);else scrollTo(0,0);render.last=location.hash;
@@ -499,8 +499,7 @@ function viewHome(){
  if(nt){const days=Math.round((nt.d-new Date(new Date().toDateString()))/864e5);cd=`<a class="count" href="#p-${esc(nt.p.id)}"><b>${days>0?days:'♥'}</b><span>${days>0?esc(t('nextTrip',{t:ptitle(nt.p)})):esc(t('today'))+' '+esc(ptitle(nt.p))}</span></a>`}
  const cs=sortedCats();
  const hb=settings.bg?blobUrl(settings.bg):'';
- return `<section class="hero ${hb?'has-bg':'no-bg'}" style="${hb?`--hero:url('${esc(hb)}')`:''}">${hb?'<span class="pic" role="img" aria-label="Irene, João, Nami and Akira"></span>':''}<div class="wrap">${canWrite?`<label class="btn ghost sm" style="color:#fff;border-color:rgba(255,255,255,.4);margin-bottom:14px">${ic('camera',16)}${esc(t('changeBg'))}<input type="file" accept="image/*" class="sr" data-bg="1"></label>`:''}<h1>${esc(t('byUs'))}</h1><p>${esc(t('heroText'))}</p><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">${cd}<a class="count hsc" href="#messages" style="align-items:center">${ic('heart',26)}<span style="font-weight:700;font-size:17px">${esc(t('messages'))}</span>${unread()?`<span class="chip lock">${unread()}</span>`:''}</a><a class="count hsc" href="#memories" style="align-items:center">${ic('camera',24)}<span style="font-weight:700;font-size:17px">${esc(t('memories'))}</span></a><a class="count hsc" href="#map" style="align-items:center">${ic('pin',24)}<span style="font-weight:700;font-size:17px">${esc(t('ourMap'))}</span></a><a class="count hsc" href="#calendar" style="align-items:center">${ic('cal',24)}<span style="font-weight:700;font-size:17px">${esc(t('calendar'))}</span></a></div></div></section>
- <section class="wrap sec" style="padding-bottom:0"><form data-form="search" class="sbar" role="search"><input type="search" name="q" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}"><button class="btn" type="submit">${esc(t('search'))}</button></form></section>
+ return `<section class="hero ${hb?'has-bg':'no-bg'}" style="${hb?`--hero:url('${esc(hb)}')`:''}">${hb?'<span class="pic" role="img" aria-label="Irene, João, Nami and Akira"></span>':''}<div class="wrap">${canWrite?`<label class="btn ghost sm" style="color:#fff;border-color:rgba(255,255,255,.4);margin-bottom:14px">${ic('camera',16)}${esc(t('changeBg'))}<input type="file" accept="image/*" class="sr" data-bg="1"></label>`:''}<h1>${esc(t('byUs'))}</h1><p>${esc(t('heroText'))}</p><div style="display:flex;flex-wrap:wrap;gap:12px;align-items:center">${cd}<a class="count hsc" href="#memories" style="align-items:center">${ic('camera',24)}<span style="font-weight:700;font-size:17px">${esc(t('memories'))}</span></a><a class="count hsc" href="#map" style="align-items:center">${ic('pin',24)}<span style="font-weight:700;font-size:17px">${esc(t('ourMap'))}</span></a><a class="count hsc" href="#calendar" style="align-items:center">${ic('cal',24)}<span style="font-weight:700;font-size:17px">${esc(t('calendar'))}</span></a></div></div></section>
  ${agreedHome()}
  <section class="wrap sec"><div class="sec-h"><div><h2>${esc(t('categories'))}</h2><p>${esc(t('catSub'))}${canWrite?' '+esc(t('dragHint')):''}</p></div></div>
  <div class="grid">${cs.map(c=>{const n=pagesOf(c.id).length;return `<a class="cat" data-cat-id="${esc(c.id)}" href="#c-${esc(c.id)}" style="background:${esc(COLORS.includes(c.color)?c.color:'#183c38')}">${ic(CAT_ICONS.includes(c.icon)?c.icon:'star',46)}<h3>${esc(nm(c.name))}</h3><small>${n} ${esc(n===1?t('page'):t('pages'))}</small><svg class="deco" viewBox="0 0 24 24">${ICONS[c.icon]||ICONS.star}</svg></a>`}).join('')}
@@ -994,7 +993,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=
  if(d.rateJ===undefined&&d.rate!==undefined&&d.rate!==null&&d.rate!==''&&x==='I')nd.rateJ=+d.rate;if('rate' in nd)delete nd.rate;
  qOpen='';await guard(()=>saveItem(i.page,i.id,nd,null,keys[i.page]));render()},true);
 
-function topStrip(v){const u=unread();return `<div class="tstrip"><div class="wrap"><form data-form="search" class="sbar" role="search"><input type="search" name="q" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}"><button class="btn" type="submit">${esc(t('search'))}</button>${v!=='msgs'?`<a class="btn ghost hsc" href="#messages">${ic('heart',18)}${esc(t('messages'))}${u?` <span class="chip lock">${u}</span>`:''}</a>`:''}</form></div></div>`}
+function topStrip(v){const u=unread();return `<div class="tstrip"><div class="wrap"><form data-form="search" class="sbar" role="search"><input type="search" name="q" ${v==='search'?`id="q" value="${esc(searchQ)}"`:''} placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}"><button class="btn" type="submit">${esc(t('search'))}</button><a class="btn ghost hsc" href="#messages" ${v==='msgs'?'aria-current="page"':''}>${ic('heart',18)}${esc(t('messages'))}${u?` <span class="chip lock">${u}</span>`:''}</a></form></div></div>`}
 /* ---------- search ---------- */
 let searchQ='';
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
@@ -1013,7 +1012,7 @@ function searchHits(q){const n=norm(q).trim();if(n.length<2)return [];const word
  return hits.slice(0,80)}
 function hl(text,q){let h=esc(text);for(const w of norm(q).split(/\s+/).filter(x=>x.length>1)){const src=norm(text);const idx=src.indexOf(w);if(idx<0)continue;const a=esc(text.slice(0,idx)),b=esc(text.slice(idx,idx+w.length)),c=esc(text.slice(idx+w.length));h=a+'<mark>'+b+'</mark>'+c;break}return h}
 function viewSearch(){return `<section class="ph"><div class="wrap">${crumbs([{t:t('search')}])}<h1>${esc(t('search'))}</h1><p>${esc(t('searchSub'))}</p></div></section>
- <section class="wrap sec"><div class="sbar"><input type="search" id="q" value="${esc(searchQ)}" placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}"></div><div class="sres" id="sres" aria-live="polite"></div></section>`}
+ <section class="wrap sec"><div class="sres" id="sres" aria-live="polite" style="margin-top:0"></div></section>`}
 function fillSearch(){const el=$('#sres');if(!el)return;const q=searchQ;const hits=searchHits(q);
  el.innerHTML=norm(q).trim().length<2?'':hits.length?hits.map(x=>`<a href="${esc(x.h)}"><b>${hl(String(x.title||''),q)}</b><span class="note">${esc(x.sub||'')}</span>${x.snip?`<div class="txt" style="margin-top:4px">${hl(String(x.snip).slice(0,160),q)}</div>`:''}</a>`).join(''):`<div class="empty">${esc(t('noResults'))}</div>`}
 document.addEventListener('input',e=>{if(e.target.id==='q'){searchQ=e.target.value;fillSearch()}});
