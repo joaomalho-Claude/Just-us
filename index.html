@@ -64,7 +64,7 @@ header.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
 .sec{padding-top:26px;padding-bottom:26px}
 .sec-h{display:flex;flex-wrap:wrap;gap:12px;align-items:end;justify-content:space-between;margin-bottom:16px}
 .sec-h p{margin:6px 0 0;color:var(--mute)}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
+.grid{position:relative;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,250px),1fr));gap:14px}
 .cat{position:relative;display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:20px;text-decoration:none;color:#fff;min-height:170px;overflow:hidden}
 .cat h3{font-size:24px}
 .cat small{opacity:.9}
@@ -864,10 +864,18 @@ function startCatDrag(){const d=catDrag;const r=d.el.getBoundingClientRect();con
  d.dx=d.x0-r.left;d.dy=d.y0-r.top;g.style.left=r.left+'px';g.style.top=r.top+'px';document.body.appendChild(g);d.ghost=g;d.el.classList.add('ph-drag');d.on=true;d.lx=d.x0;d.ly=d.y0;d.tick=setInterval(()=>{if(catDrag===d&&d.on)hitCat(d.lx,d.ly)},150);document.body.classList.add('dragging');
  if(navigator.vibrate)try{navigator.vibrate(15)}catch(e){}}
 function moveCatDrag(x,y){const d=catDrag;d.lx=x;d.ly=y;d.ghost.style.left=(x-d.dx)+'px';d.ghost.style.top=(y-d.dy)+'px';hitCat(x,y)}
-function hitCat(x,y){const d=catDrag;if(!d||!d.on)return;
- const over=document.elementFromPoint(x,y);const tgt=over&&over.closest('.cat[data-cat-id]');const grid=d.el.parentElement;
- if(tgt&&tgt!==d.el&&tgt.parentElement===grid){const kids=[...grid.querySelectorAll('.cat[data-cat-id]')];const from=kids.indexOf(d.el),to=kids.indexOf(tgt);
-  flip(grid,()=>{if(from<to)tgt.after(d.el);else tgt.before(d.el)})}
+function hitCat(x,y){const d=catDrag;if(!d||!d.on)return;const grid=d.el.parentElement;const gr=grid.getBoundingClientRect();
+ if(x>=gr.left-80&&x<=gr.right+80&&y>=gr.top-80&&y<=gr.bottom+120){const px=x-gr.left,py=y-gr.top;
+  const kids=[...grid.querySelectorAll('.cat[data-cat-id]')];const slots=kids.map(e=>({e,cx:e.offsetLeft+e.offsetWidth/2,cy:e.offsetTop+e.offsetHeight/2}));
+  const add=grid.querySelector('.add-card');if(add)slots.push({e:null,cx:add.offsetLeft+add.offsetWidth/2,cy:add.offsetTop+add.offsetHeight/2});
+  else{const l=kids[kids.length-1];if(l)slots.push({e:null,cx:l.offsetLeft+l.offsetWidth*1.5+14,cy:l.offsetTop+l.offsetHeight/2})}
+  const all=[...kids,...(add?[add]:[])];const colsX=[...new Set(all.map(e=>e.offsetLeft))].sort((p,q)=>p-q);const lastEl=all[all.length-1];
+  if(lastEl){const w=lastEl.offsetWidth,h=lastEl.offsetHeight,ty=lastEl.offsetTop;for(const cx of colsX)if(cx>lastEl.offsetLeft)slots.push({e:null,cx:cx+w/2,cy:ty+h/2});
+   for(const cx of colsX)slots.push({e:null,cx:cx+w/2,cy:ty+h*1.5+14})}
+  let best=null,bd=1e9;for(const s2 of slots){const dd=Math.hypot(s2.cx-px,(s2.cy-py)*1.2);if(dd<bd){bd=dd;best=s2}}
+  if(best){const from=kids.indexOf(d.el);
+   if(best.e===null){const last=kids[kids.length-1];if(last!==d.el)flip(grid,()=>last.after(d.el))}
+   else if(best.e!==d.el){const to=kids.indexOf(best.e);flip(grid,()=>{if(from<to)best.e.after(d.el);else best.e.before(d.el)})}}}
  const m=60;if(y<m)scrollBy(0,-12);else if(y>innerHeight-m)scrollBy(0,12)}
 async function endCatDrag(){const d=catDrag;catDrag=null;document.body.classList.remove('dragging');if(!d)return;clearTimeout(d.timer);clearInterval(d.tick);if(!d.on)return;
  d.ghost.remove();d.el.classList.remove('ph-drag');d.suppress=true;setTimeout(()=>{d.suppress=false},0);
