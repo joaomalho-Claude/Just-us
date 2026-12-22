@@ -204,7 +204,7 @@ button.rate.qr:hover{background:var(--line)}.rate .qe{opacity:.45;font-size:13px
 .npanel a:hover{background:var(--line)}.npanel a.new{background:light-dark(#fdecee,#3a2326)}
 .npanel .ni{flex:none;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:var(--bg);font-size:16px}
 .npanel small{display:block;color:var(--mute);margin-top:2px}
-.footlink{border:0;background:none;color:inherit;text-decoration:underline;font:inherit;cursor:pointer;padding:0}
+.fbtns:not([hidden]){display:flex;flex-wrap:wrap;gap:8px}.fbtn{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 14px;border-radius:12px;border:1.5px solid rgba(255,255,255,.35);background:rgba(255,255,255,.08);color:#fff;font:600 14px Figtree,sans-serif;text-decoration:none;cursor:pointer}.fbtn:hover{background:rgba(255,255,255,.18)}
 .bnav{display:none}
 @media (max-width:720px){
  body.in{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
@@ -259,7 +259,7 @@ button.rate.qr:hover{background:var(--line)}.rate .qe{opacity:.45;font-size:13px
 </div></header>
 <div id="status" class="status" hidden><div class="wrap" id="statusTxt"></div></div>
 <main id="main"><div class="wrap sec"><p>Loading…</p></div></main>
-<footer><div class="wrap"><span id="footA">Just us</span><button type="button" class="footlink" id="pwBtn" hidden></button><span id="footB"></span></div></footer>
+<footer><div class="wrap"><span id="footA">Just us</span><span class="fbtns" id="fbtns" hidden><a class="fbtn" id="trashBtn" href="#trash"></a><button type="button" class="fbtn" id="pwBtn"></button></span><span id="footB"></span></div></footer>
 <nav class="bnav" id="bnav" hidden aria-label="Menu"></nav>
 <dialog id="dlg"></dialog>
 <div id="npanel" class="npanel" hidden role="dialog" aria-label="Notifications"></div>
@@ -484,8 +484,7 @@ function viewHome(){
  <section class="wrap sec"><div class="sec-h"><div><h2>${esc(t('categories'))}</h2><p>${esc(t('catSub'))}</p></div></div>
  <div class="grid">${cs.map(c=>{const n=pagesOf(c.id).length;return `<a class="cat" href="#c-${esc(c.id)}" style="background:${esc(COLORS.includes(c.color)?c.color:'#183c38')}">${ic(CAT_ICONS.includes(c.icon)?c.icon:'star',46)}<h3>${esc(nm(c.name))}</h3><small>${n} ${esc(n===1?t('page'):t('pages'))}</small><svg class="deco" viewBox="0 0 24 24">${ICONS[c.icon]||ICONS.star}</svg></a>`}).join('')}
  ${canWrite?`<button class="add-card" data-act="newCat">${ic('plus',28)}<span>${esc(t('addCat'))}</span></button>`:''}</div>
- ${!cs.length&&fresh?`<p class="note" style="margin-top:12px">${esc(t('empty'))}</p>`:''}</section>
- <section class="wrap" style="padding:8px 18px 0;text-align:center"><a class="btn ghost" href="#trash">🗑️ ${esc(t('trash'))}${trash.size?' · '+trash.size:''}</a></section>`}
+ ${!cs.length&&fresh?`<p class="note" style="margin-top:12px">${esc(t('empty'))}</p>`:''}</section>`}
 function viewCat(c){
  const ps=pagesOf(c.id);
  return `<section class="ph"><div class="wrap">${crumbs([{t:nm(c.name)}])}<div class="ph-row"><h1>${esc(nm(c.name))}</h1><div class="tools" style="margin:0">${canWrite?`<button class="icon-btn" data-act="editCat" data-id="${esc(c.id)}" aria-label="${esc(t('editCat'))}">${ic('edit')}</button><button class="btn lemon" data-act="newPage" data-cat="${esc(c.id)}">${ic('plus',18)}${esc(t('addPage'))}</button>`:''}</div></div></div></section>
@@ -838,7 +837,7 @@ function viewMems(){const out=[];for(const i of items.values()){const p=pages.ge
 function renderNav(){const n=$('#bnav');if(!n)return;const v=route().v;const u=unread();
  const tabs=[['home','#home',v==='home','home',t('home')],['messages','#messages',v==='msgs','heart',t('messages')],['memories','#memories',v==='mems','camera',t('memShort')],['map','#map',v==='map','pin',t('mapShort')]];
  n.innerHTML=tabs.map(([k,h,on,icn,l])=>`<a href="${h}" ${on?'aria-current="page"':''}>${ic(icn,22)}<span>${esc(l)}</span>${k==='messages'&&u?`<span class="nb">${u>9?'9+':u}</span>`:''}</a>`).join('');
- const pb=$('#pwBtn');if(pb)pb.textContent='🔑 '+t('changePw')}
+ const pb=$('#pwBtn');if(pb)pb.textContent='🔑 '+t('changePw');const tb=$('#trashBtn');if(tb)tb.textContent='🗑️ '+t('trash')+(trash.size?' · '+trash.size:'')}
 function pwForm(rec){openDlg(`<form data-form="newpw">${mh(rec?t('newPwTitle'):t('changePw'))}<div class="m-b">${rec?`<p class="note" style="margin:0">${esc(t('newPwSub'))}</p>`:''}
  <label class="f">${esc(t('newPw'))}<input type="password" name="p1" autocomplete="new-password" minlength="8" required autofocus></label>
  <label class="f">${esc(t('newPw2'))}<input type="password" name="p2" autocomplete="new-password" minlength="8" required></label><p class="err" id="pwE" hidden></p></div>
@@ -1016,7 +1015,7 @@ $('#logout').addEventListener('click',async()=>{await sb.auth.signOut();location
 document.addEventListener('change',async e=>{const el=e.target;if(!el.dataset.bg)return;const f0=el.files[0];el.value='';if(!f0)return;status(t('uploading',{n:1}));try{const blob=await shrink(f0,1800).catch(()=>f0);const a=await assetsApi.upload(blob);await db.doc('settings/home').set({...settings,bg:a.id})}catch(err){console.error(err);toast(t('failed'))}status('')});
 async function askName(){const cur=people.get(me);if(cur&&cur.name)return;openDlg(`<form data-form="name">${mh(t('nameQ'))}<div class="m-b"><input type="text" id="f_myname" required autofocus aria-label="${esc(t('nameQ'))}"></div><div class="m-f"><button class="btn" type="submit">${esc(t('save'))}</button></div></form>`)}
 document.addEventListener('submit',async e=>{const f=e.target;if(f.dataset.form!=='name')return;e.preventDefault();e.stopImmediatePropagation();const v=f.querySelector('#f_myname').value.trim();if(!v)return;if(await guard(()=>db.doc('people/'+me).set({name:v})))closeDlg()},true);
-async function start(){if(started)return;started=true;$('#logout').hidden=false;$('#bell').hidden=false;$('#pwBtn').hidden=false;$('#bnav').hidden=false;document.body.classList.add('in');
+async function start(){if(started)return;started=true;$('#logout').hidden=false;$('#bell').hidden=false;$('#fbtns').hidden=false;$('#bnav').hidden=false;document.body.classList.add('in');
  db=makeDb();assets=assetsApi;sample={};canSearch=true;
  const{data:mem}=await sb.from('members').select('email');
  if(!mem||!mem.length){$('#main').innerHTML=`<div class="wrap sec"><div class="empty">${esc(t('noAccess'))}</div></div>`;return}
