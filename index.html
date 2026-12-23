@@ -52,14 +52,17 @@ header.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
 .icon-btn{width:44px;height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--bg);display:inline-grid;place-items:center}
 /* hero */
 .hero{position:relative;background:var(--teal) var(--hero,none) center 0%/cover no-repeat;color:#fff;min-height:min(78vh,720px);display:flex;align-items:flex-end}
-.hero.no-bg{min-height:0}.hero.no-bg::before{display:none}
+.hero.no-bg{min-height:0}
+.hero.has-bg{min-height:0;background:var(--teal);display:block}.hero.has-bg::before{display:none}
+.hwrap{display:flex;align-items:center;gap:32px}.htxt{flex:1 1 320px;min-width:0}
+.hpic{display:block;order:2;flex:0 1 auto;max-width:min(58%,760px);max-height:min(64vh,560px);width:auto;height:auto;object-fit:contain;border-radius:22px;box-shadow:0 18px 50px rgba(0,0,0,.35)}.hero.no-bg::before{display:none}
 .hero::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(14,27,26,0) 35%,rgba(14,27,26,.55) 62%,rgba(14,27,26,.92) 100%)}
 .hero .wrap{position:relative;width:100%;padding-top:28px;padding-bottom:30px}
 .hero h1{font-size:clamp(40px,8vw,72px);text-shadow:0 2px 18px rgba(0,0,0,.35)}
 .hero p{font-size:18px;opacity:.95;max-width:34em;margin:10px 0 0;text-shadow:0 1px 8px rgba(0,0,0,.4)}
 .count{display:inline-flex;gap:14px;align-items:baseline;margin-top:20px;background:rgba(255,255,255,.1);border-radius:16px;padding:12px 18px;text-decoration:none}
 .count b{font-family:"Young Serif",serif;font-size:40px;color:var(--lemon);font-weight:400;line-height:1}
-@media(max-width:760px){.hero{min-height:0;display:block;background:var(--teal)}.hero::before{display:none}.hero .pic{display:block;width:100%;aspect-ratio:1402/1122;background:var(--hero,none) center/cover}.hero h1,.hero p{text-shadow:none}}
+@media(max-width:760px){.hero{min-height:0;display:block;background:var(--teal)}.hero .hwrap{display:flex;flex-direction:column;align-items:stretch;gap:0;padding-top:0}.hero .htxt{flex:none}.hero .hpic{order:0;width:calc(100% + 36px);max-width:none;margin:0 -18px 16px;max-height:70vh;border-radius:0;box-shadow:none}.hero::before{display:none}.hero .pic{display:block;width:100%;aspect-ratio:1402/1122;background:var(--hero,none) center/cover}.hero h1,.hero p{text-shadow:none}}
 @media(min-width:761px){.hero .pic{display:none}}
 .poster{position:relative;margin:-16px -16px 4px;border-radius:16px 16px 0 0;min-height:190px;padding:16px;display:flex;flex-direction:column;justify-content:flex-end;color:#fff;background-size:cover;background-position:center;overflow:hidden}
 .poster::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.72))}
@@ -80,6 +83,7 @@ header.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
 .cat small{opacity:.9}
 .cat svg.ic{width:46px;height:46px}
 .cat .deco{position:absolute;right:-18px;bottom:-18px;width:120px;height:120px;opacity:.18}
+@media(max-width:560px){.grid.cats2{grid-template-columns:1fr 1fr;gap:10px}.cats2 .cat{min-height:128px;padding:14px;gap:6px;border-radius:18px}.cats2 .cat h3{font-size:18px;line-height:1.15;overflow-wrap:break-word;hyphens:auto}.cats2 .cat svg.ic{width:32px;height:32px}.cats2 .cat small{font-size:12px}.cats2 .cat .deco{width:80px;height:80px;right:-14px;bottom:-14px}.cats2 .add-card{min-height:128px}}
 .pg{display:flex;flex-direction:column;gap:8px;padding:18px;border-radius:18px;background:var(--card);border:1.5px solid var(--line);text-decoration:none;min-height:130px}
 .pg:hover,.cat:hover{transform:translateY(-2px)}
 .pg .meta{font-size:14px;color:var(--mute);margin-top:auto;display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -610,10 +614,10 @@ function viewHome(){
  if(nt){const days=Math.round((nt.d-new Date(new Date().toDateString()))/864e5);cd=`<a class="count hcd" href="#p-${esc(nt.p.id)}"><b>${days>0?days:'♥'}</b><span>${days>0?esc(t('nextTrip',{t:ptitle(nt.p)})):esc(t('today'))+' '+esc(ptitle(nt.p))}</span></a>`}
  const cs=sortedCats();
  const hb=settings.bg?blobUrl(settings.bg):'';
- return `<section class="hero ${hb?'has-bg':'no-bg'}" style="${hb?`--hero:url('${esc(hb)}')`:''}">${hb?'<span class="pic" role="img" aria-label="Irene, João, Nami and Akira"></span>':''}<div class="wrap">${canWrite?`<label class="btn ghost sm" style="color:#fff;border-color:rgba(255,255,255,.4);margin-bottom:14px">${ic('camera',16)}${esc(t('changeBg'))}<input type="file" accept="image/*" class="sr" data-bg="1"></label>`:''}<h1>${esc(t('byUs'))}</h1><div class="hrow">${cd}<a class="count hsc" href="#calendar">${ic('cal',20)}<span>${esc(t('calendar'))}</span></a></div></div></section>
+ return `<section class="hero ${hb?'has-bg':'no-bg'}"><div class="wrap hwrap">${hb?`<img class="hpic" src="${esc(hb)}" alt="Irene, João, Nami and Akira">`:''}<div class="htxt">${canWrite?`<label class="btn ghost sm" style="color:#fff;border-color:rgba(255,255,255,.4);margin-bottom:14px">${ic('camera',16)}${esc(t('changeBg'))}<input type="file" accept="image/*" class="sr" data-bg="1"></label>`:''}<h1>${esc(t('byUs'))}</h1><div class="hrow">${cd}<a class="count hsc" href="#calendar">${ic('cal',20)}<span>${esc(t('calendar'))}</span></a></div></div></div></section>
  ${todayHome()}${howHome()}${agreedHome()}
  <section class="wrap sec"><div class="sec-h"><div><h2>${esc(t('categories'))}</h2></div></div>
- <div class="grid">${cs.map(c=>{const n=pagesOf(c.id).length;return `<a class="cat" data-cat-id="${esc(c.id)}"${canWrite?` title="${esc(t('dragHint'))}"`:''} href="#c-${esc(c.id)}" style="background:${esc(COLORS.includes(c.color)?c.color:'#183c38')}">${ic(CAT_ICONS.includes(c.icon)?c.icon:'star',46)}<h3>${esc(nm(c.name))}</h3><small>${n} ${esc(n===1?t('page'):t('pages'))}</small><svg class="deco" viewBox="0 0 24 24">${ICONS[c.icon]||ICONS.star}</svg></a>`}).join('')}
+ <div class="grid cats2">${cs.map(c=>{const n=pagesOf(c.id).length;return `<a class="cat" data-cat-id="${esc(c.id)}"${canWrite?` title="${esc(t('dragHint'))}"`:''} href="#c-${esc(c.id)}" style="background:${esc(COLORS.includes(c.color)?c.color:'#183c38')}">${ic(CAT_ICONS.includes(c.icon)?c.icon:'star',46)}<h3>${esc(nm(c.name))}</h3><small>${n} ${esc(n===1?t('page'):t('pages'))}</small><svg class="deco" viewBox="0 0 24 24">${ICONS[c.icon]||ICONS.star}</svg></a>`}).join('')}
  ${canWrite?`<button class="add-card" data-act="newCat">${ic('plus',28)}<span>${esc(t('addCat'))}</span></button>`:''}</div>
  ${!cs.length&&fresh?`<p class="note" style="margin-top:12px">${esc(t('empty'))}</p>`:''}<div class="hlinks hsc"><a class="btn ghost" href="#memories">${ic('camera',18)}${esc(t('memories'))}</a><a class="btn ghost" href="#map">${ic('pin',18)}${esc(t('ourMap'))}</a></div></section>`}
 function viewCat(c){
@@ -1449,7 +1453,11 @@ async function mig31(){if(migFlags.mig31||!canWrite)return;migFlags.mig31=1;
    if(wc.name&&typeof wc.name==='object'&&wc.name.en==='To watch together'){const{id:_,...rest}=wc;await db.doc('cats/'+wc.id).set(clean({...rest,name:{en:'Watch & read together',pt:'Ver e ler juntos',it:'Vedere e leggere insieme'}}))}
    if(!pagesOf(bc.id).filter(x=>x.id!=='books').length)await toTrash('cat',[['cats',bc]],{moved:['books']})}
   await db.doc('settings/mig31').set({at:Date.now(),by:me||''})}catch(e){console.warn('mig31',e);migFlags.mig31=0}}
-(function waitMig(n){setTimeout(()=>{if(db&&settingsLoaded&&cats.size&&pages.size)mig31();else if(n<40||!db)waitMig(n+1)},1500)})(0);
+async function mig60(){if(migFlags.mig60||!canWrite)return;migFlags.mig60=1;
+ try{const sp=[...cats.values()].find(c=>/surpr|sorpres/i.test(typeof c.name==='object'?Object.values(c.name).join(' '):String(c.name||'')));
+  if(sp&&sp.color==='#e8505b'&&sp.icon==='heart'){const used=new Set([...cats.values()].map(c=>c.color));const col=['#c98a00','#b4532a','#1f7a4d','#3b5bdb'].find(x=>!used.has(x))||'#c98a00';const{id,...rest}=sp;await db.doc('cats/'+id).set(clean({...rest,color:col,icon:'gift'}))}
+  await db.doc('settings/mig60').set({at:Date.now(),by:me||''})}catch(e){console.warn('mig60',e);migFlags.mig60=0}}
+(function waitMig(n){setTimeout(()=>{if(db&&settingsLoaded&&cats.size&&pages.size){mig31();mig60()}else if(n<40||!db)waitMig(n+1)},1500)})(0);
 
 /* ---------- recycle bin ---------- */
 const trash=new Map();const TRASH_DAYS=30;
