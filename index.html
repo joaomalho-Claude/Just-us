@@ -1025,6 +1025,17 @@ document.addEventListener('click',e=>{const pc=e.target.closest('[data-pc],[data
  const v=+b.dataset.v;const now=new Date();if(!v){calMonth=new Date(now.getFullYear(),now.getMonth(),1);calSel=ymd(now)}else{const m=calMonth||new Date(now.getFullYear(),now.getMonth(),1);calMonth=new Date(m.getFullYear(),m.getMonth()+v,1);calSel=''}render()},true);
 
 if('serviceWorker' in navigator&&location.protocol==='https:')addEventListener('load',()=>navigator.serviceWorker.register('sw.js').catch(e=>console.warn(e)));
+/* ---------- one-time tidy-ups ---------- */
+let migFlags={},settingsLoaded=false;
+async function mig31(){if(migFlags.mig31||!canWrite)return;migFlags.mig31=1;
+ try{const tp=pages.get('try');if(tp&&tp.desc&&typeof tp.desc==='object'&&tp.desc.en==='Shows, films, dances and firsts')await savePage('try',{desc:{en:'Dances, workshops, tastes and firsts',pt:'Danças, workshops, sabores e estreias',it:'Balli, workshop, sapori e prime volte'}});
+  const bk=pages.get('books'),bc=cats.get('mxwjdfq7y9svcj'),wc=cats.get('mxwj5euq7kdkug');
+  if(bk&&bc&&wc&&bk.cat===bc.id){await savePage('books',{cat:wc.id,order:Date.now()});
+   if(wc.name&&typeof wc.name==='object'&&wc.name.en==='To watch together'){const{id:_,...rest}=wc;await db.doc('cats/'+wc.id).set(clean({...rest,name:{en:'Watch & read together',pt:'Ver e ler juntos',it:'Vedere e leggere insieme'}}))}
+   if(!pagesOf(bc.id).filter(x=>x.id!=='books').length)await toTrash('cat',[['cats',bc]],{moved:['books']})}
+  await db.doc('settings/mig31').set({at:Date.now(),by:me||''})}catch(e){console.warn('mig31',e);migFlags.mig31=0}}
+(function waitMig(n){setTimeout(()=>{if(db&&settingsLoaded&&cats.size&&pages.size)mig31();else if(n<40||!db)waitMig(n+1)},1500)})(0);
+
 /* ---------- recycle bin ---------- */
 const trash=new Map();const TRASH_DAYS=30;
 async function toTrash(kind,docs,extra){const id=uid();const entry={kind,at:Date.now(),by:me||'',docs:docs.map(([col,d])=>{const{id:did,...rest}=d;return{col,id:did,doc:rest}}),...(extra||{})};
@@ -1244,7 +1255,7 @@ async function start(){if(started)return;started=true;$('#logout').hidden=false;
  db.collection('places').onSnapshot(s=>{places.clear();for(const d of s.docs)places.set(d.id,{id:d.id,...d.data()});schedule()});
  db.collection('trash').onSnapshot(s=>{trash.clear();for(const d of s.docs)trash.set(d.id,{id:d.id,...d.data()});purgeTrash();schedule()});
  db.collection('msgs').onSnapshot(s=>{msgs.clear();for(const d of s.docs)msgs.set(d.id,{id:d.id,...d.data()});loadNames([...msgs.values()].map(m=>m.from));schedule()});
- db.collection('settings').onSnapshot(s=>{const h=s.docs.find(d=>d.id==='home');settings=h?{...h.data()}:{};const sn=s.docs.find(d=>d.id==='seen_'+me);if(sn){const v=+sn.data().at||0;if(v>seenAt)seenAt=v}else if(!seenAt)seenAt=Date.now()-7*864e5;schedule()});
+ db.collection('settings').onSnapshot(s=>{const h=s.docs.find(d=>d.id==='home');settings=h?{...h.data()}:{};migFlags={};for(const d of s.docs)if(d.id.startsWith('mig'))migFlags[d.id]=1;settingsLoaded=true;const sn=s.docs.find(d=>d.id==='seen_'+me);if(sn){const v=+sn.data().at||0;if(v>seenAt)seenAt=v}else if(!seenAt)seenAt=Date.now()-7*864e5;schedule()});
  render()}
 (async()=>{
  if(!sb){$('#main').innerHTML=`<div class="wrap sec"><div class="empty">${esc(t('offline'))}</div></div>`;return}
