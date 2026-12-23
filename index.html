@@ -1453,11 +1453,17 @@ async function mig31(){if(migFlags.mig31||!canWrite)return;migFlags.mig31=1;
    if(wc.name&&typeof wc.name==='object'&&wc.name.en==='To watch together'){const{id:_,...rest}=wc;await db.doc('cats/'+wc.id).set(clean({...rest,name:{en:'Watch & read together',pt:'Ver e ler juntos',it:'Vedere e leggere insieme'}}))}
    if(!pagesOf(bc.id).filter(x=>x.id!=='books').length)await toTrash('cat',[['cats',bc]],{moved:['books']})}
   await db.doc('settings/mig31').set({at:Date.now(),by:me||''})}catch(e){console.warn('mig31',e);migFlags.mig31=0}}
+const spCat=()=>[...cats.values()].find(c=>/surpr|sorpres/i.test(typeof c.name==='object'?Object.values(c.name).join(' '):String(c.name||'')));
+const spIcon=sp=>{const used=new Set([...cats.values()].filter(c=>c.id!==sp.id).map(c=>c.icon));return ['star','music','lemon','cat','book','camera','home'].find(x=>!used.has(x))||'star'};
 async function mig60(){if(migFlags.mig60||!canWrite)return;migFlags.mig60=1;
- try{const sp=[...cats.values()].find(c=>/surpr|sorpres/i.test(typeof c.name==='object'?Object.values(c.name).join(' '):String(c.name||'')));
-  if(sp&&sp.color==='#e8505b'&&sp.icon==='heart'){const used=new Set([...cats.values()].map(c=>c.color));const col=['#c98a00','#b4532a','#1f7a4d','#3b5bdb'].find(x=>!used.has(x))||'#c98a00';const{id,...rest}=sp;await db.doc('cats/'+id).set(clean({...rest,color:col,icon:'gift'}))}
+ try{const sp=spCat();
+  if(sp&&sp.color==='#e8505b'&&sp.icon==='heart'){const used=new Set([...cats.values()].map(c=>c.color));const col=['#c98a00','#b4532a','#1f7a4d','#3b5bdb'].find(x=>!used.has(x))||'#c98a00';const{id,...rest}=sp;await db.doc('cats/'+id).set(clean({...rest,color:col,icon:spIcon(sp)}))}
   await db.doc('settings/mig60').set({at:Date.now(),by:me||''})}catch(e){console.warn('mig60',e);migFlags.mig60=0}}
-(function waitMig(n){setTimeout(()=>{if(db&&settingsLoaded&&cats.size&&pages.size){mig31();mig60()}else if(n<40||!db)waitMig(n+1)},1500)})(0);
+/* the first version gave Surprises the gift, which Wishes already uses: fix it once, unless they changed it since */
+async function mig60b(){if(migFlags.mig60b||!canWrite)return;migFlags.mig60b=1;
+ try{const sp=spCat();if(sp&&sp.icon==='gift'&&[...cats.values()].some(c=>c.id!==sp.id&&c.icon==='gift')){const{id,...rest}=sp;await db.doc('cats/'+id).set(clean({...rest,icon:spIcon(sp)}))}
+  await db.doc('settings/mig60b').set({at:Date.now(),by:me||''})}catch(e){console.warn('mig60b',e);migFlags.mig60b=0}}
+(function waitMig(n){setTimeout(()=>{if(db&&settingsLoaded&&cats.size&&pages.size){mig31();mig60().then(mig60b)}else if(n<40||!db)waitMig(n+1)},1500)})(0);
 
 /* ---------- recycle bin ---------- */
 const trash=new Map();const TRASH_DAYS=30;
