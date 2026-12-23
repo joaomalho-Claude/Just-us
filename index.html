@@ -353,6 +353,31 @@ dialog.pcard{width:min(980px,calc(100vw - 12px));background:transparent;box-shad
 .composer textarea{min-height:46px;max-height:160px;resize:none}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(prefers-reduced-motion:no-preference){.pg,.cat{transition:transform .15s}}
+/* 65: the + button tucks away while scrolling down on phones */
+@media(max-width:760px){main{padding-bottom:84px}.fab:not([hidden]){transition:transform .22s ease,opacity .22s ease}body.fab-off .fab:not([hidden]){transform:translateY(160%);opacity:0;pointer-events:none}}
+/* 66: calmer calendar */
+.calg{gap:0;border:1px solid var(--line);border-radius:16px;overflow:hidden;background:var(--bg)}
+.calg .wd{padding:8px 0;border-bottom:1px solid var(--line);background:var(--card);font-size:11.5px;letter-spacing:.04em;text-transform:uppercase}
+.cday{border:0;border-radius:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:transparent;padding:6px;min-height:104px;transition:background .15s}
+.calg>:nth-child(7n){border-right:0}.cday:hover{background:color-mix(in srgb,var(--sea) 6%,transparent)}
+.cday:nth-child(7n+6),.cday:nth-child(7n),.calg .wd:nth-child(6),.calg .wd:nth-child(7){background:color-mix(in srgb,var(--card) 70%,transparent)}
+.cday.out{opacity:.38}
+.cday.today{background:color-mix(in srgb,var(--lemon) 16%,var(--bg))!important;box-shadow:inset 0 0 0 2px var(--lemon)}
+.cday.today .n{background:var(--lemon);color:var(--teal);border-radius:99px;min-width:26px;padding:3px 6px}
+.cday[aria-pressed=true]{outline:2px solid var(--sea);outline-offset:-2px}
+@media (max-width:720px){.cday{min-height:58px;padding:4px}.calg{border-radius:12px}}
+/* 67: small, quiet motion */
+@media(prefers-reduced-motion:no-preference){
+ dialog[open]{animation:dlgIn .22s cubic-bezier(.2,.8,.3,1)}dialog[open]::backdrop{animation:bdIn .22s ease}
+ dialog[open] .pc{animation:pcIn .42s cubic-bezier(.2,.8,.3,1)}
+ @keyframes dlgIn{from{opacity:0;transform:translateY(10px) scale(.98)}}
+ @keyframes bdIn{from{opacity:0}}
+ @keyframes pcIn{from{opacity:0;transform:translateY(16px) rotate(-1.2deg) scale(.97)}}
+ .item,.pg,.cat{transition:transform .15s ease,box-shadow .15s ease}
+ .heartfx{position:fixed;z-index:1000;pointer-events:none;color:var(--coral);font-size:22px;animation:hfx 1.1s ease-out forwards}
+ @keyframes hfx{0%{opacity:0;transform:translate(0,0) scale(.6)}15%{opacity:1}100%{opacity:0;transform:translate(var(--dx),-120px) scale(1.15) rotate(var(--rt))}}
+}
+
 </style>
 </head>
 <body>
@@ -576,7 +601,8 @@ async function saveItem(pageId,itemId,data,extra,key){const p=pages.get(pageId);
  else{const od=old?(p.private?(itemPlain.get(itemId)||{}).d:old.data)||null:null;const J=x=>JSON.stringify(x??null);
   base.eby=me||'';base.eat=Date.now();base.eact=!old?'add':!od?'edit':(data.done&&!od.done)?'done':J(data.mem)!==J(od.mem)?'mem':J(data.loves)!==J(od.loves)?'love':(J(data.rateJ)!==J(od.rateJ)||J(data.rateI)!==J(od.rateI))?'rate':'edit'}
  let doc;if(p.private){if(!key)throw new Error('locked');doc={...base,...await seal(key,data)}}else doc={...base,data};
- return db.doc('items/'+itemId).set(clean(doc))}
+ const wasM=!q&&old&&isMatch(old.data&&!p.private?old.data:(itemPlain.get(itemId)||{}).d);await db.doc('items/'+itemId).set(clean(doc));
+ if(!q&&!wasM&&isMatch(data)&&!isTravel(p))setTimeout(()=>heartBurst(document.querySelector(`[data-item="${CSS.escape(itemId)}"]`)),250)}
 async function savePage(id,fields){const old=pages.get(id)||{};const d={cat:old.cat,title:old.title,type:old.type,desc:old.desc??'',order:old.order??Date.now(),by:old.by??me??'',at:old.at??Date.now(),private:!!old.private,...fields};
  if(d.private){d.salt=fields.salt||old.salt;d.lock=fields.lock||old.lock;delete d.meta}else{delete d.salt;delete d.lock;d.meta=fields.meta||old.meta||{}}
  delete d.id;return db.doc('pages/'+id).set(clean(d))}
@@ -1522,6 +1548,18 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&nOpen){nOpen=false;renderBel
 
 /* ---------- match & quick rate ---------- */
 const isMatch=d=>!!d&&(rateOf(d,'J')??-1)>=8&&(rateOf(d,'I')??-1)>=8;
+/* 65: hide the + button while scrolling down on phones, back when scrolling up or stopping (unless it would cover a button) */
+(function(){let y0=scrollY,tm=0;const small=()=>innerWidth<=760;
+ const covers=()=>{const f=$('#fab');if(!f||f.hidden)return false;const r=f.getBoundingClientRect();if(!r.width)return false;const pe=f.style.pointerEvents;f.style.pointerEvents='none';let hit=false;
+  for(const [x,y] of [[r.left+6,r.top+6],[r.right-6,r.top+6],[r.left+6,r.bottom-6],[r.right-6,r.bottom-6],[r.left+r.width/2,r.top+r.height/2]]){const el=document.elementFromPoint(x,y);if(el&&el.closest('button,a,input,select,textarea,label.btn,[data-act]')&&!el.closest('nav,.bnav,#fab')){hit=true;break}}
+  f.style.pointerEvents=pe;return hit};
+ addEventListener('scroll',()=>{if(!small()){document.body.classList.remove('fab-off');return}const y=scrollY;if(y>y0+6&&y>80)document.body.classList.add('fab-off');else if(y<y0-6)document.body.classList.remove('fab-off');y0=y;
+  clearTimeout(tm);tm=setTimeout(()=>{if(!covers())document.body.classList.remove('fab-off');else document.body.classList.add('fab-off')},700)},{passive:true});
+ addEventListener('hashchange',()=>document.body.classList.remove('fab-off'))})();
+/* 67: a few hearts when a rating turns into a match */
+function heartBurst(el){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const r=el&&el.getBoundingClientRect?el.getBoundingClientRect():{left:innerWidth/2,top:innerHeight/2,width:0,height:0};
+ for(let k=0;k<9;k++){const h=document.createElement('span');h.className='heartfx';h.textContent='♥';h.style.left=(r.left+r.width/2-10+(Math.random()*40-20))+'px';h.style.top=(r.top+Math.min(r.height,60)/2)+'px';h.style.setProperty('--dx',(Math.random()*120-60)+'px');h.style.setProperty('--rt',(Math.random()*50-25)+'deg');h.style.animationDelay=(k*45)+'ms';h.style.fontSize=(16+Math.random()*14)+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1500)}}
+
 let qOpen='';
 function rankBox(all,full){const rows=[],miss={J:[],I:[],both:[]};
  for(const i of all){const d=itemData(i);if(!d||d.done)continue;const j=rateOf(d,'J'),r=rateOf(d,'I');const ti=(loc(d)||{}).title||'';
