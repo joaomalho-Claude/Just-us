@@ -68,6 +68,8 @@ header.top .wrap{display:flex;align-items:center;gap:12px;min-height:60px}
 .poster::before{content:"";position:absolute;inset:0;background:linear-gradient(180deg,rgba(0,0,0,0) 30%,rgba(0,0,0,.72))}
 .poster>*{position:relative}
 .poster h3{font-size:24px;color:#fff}
+.poster.pdraw{overflow:hidden;background:radial-gradient(circle at 88% 12%,rgba(255,255,255,.22) 0 14%,transparent 14.5%),radial-gradient(circle at 12% 110%,rgba(255,255,255,.12) 0 30%,transparent 30.5%),repeating-linear-gradient(135deg,rgba(255,255,255,.05) 0 2px,transparent 2px 14px),linear-gradient(150deg,color-mix(in srgb,var(--cc) 92%,#fff),color-mix(in srgb,var(--cc) 70%,#0b1412))}
+.poster.pdraw h3,.poster.pdraw small{position:relative;z-index:1}.poster.pdraw .pbtn{z-index:2}.pdeco{position:absolute;right:-10px;bottom:-14px;width:150px;height:150px;opacity:.16;color:#fff;fill:#fff;pointer-events:none}
 .poster small{opacity:.9}
 .poster .pbtn{position:absolute;top:10px;right:10px;display:flex;gap:6px}
 .poster .pbtn label,.poster .pbtn button{background:rgba(0,0,0,.45);color:#fff;border:0;border-radius:10px;min-height:36px;padding:0 10px;font-size:13px;font-weight:600;display:inline-flex;align-items:center;cursor:pointer}
@@ -201,16 +203,21 @@ footer .wrap{padding:22px 18px;display:flex;flex-wrap:wrap;gap:10px;justify-cont
 .status .wrap{padding:8px 18px}
 .login{max-width:400px;margin:48px auto;display:grid;gap:14px;padding:0 18px}
 .hdr-btn{border:0;background:rgba(255,255,255,.12);color:#fff;min-height:38px;border-radius:99px;padding:0 14px;font-weight:600;font-size:14px}
-.sbar{display:flex;gap:8px}.sbar input{flex:1;min-width:0}
+.sbar{display:flex;gap:8px}
+header.top .wrap:has(.hslot:not(:empty)) .brand{flex:none}.hslot{flex:1;min-width:0;display:flex;justify-content:center}.hslot:empty{display:none}.hslot .sbar{width:100%;max-width:640px;margin:0 8px}
+.hslot .sbar input{min-height:40px;padding:8px 14px;border-radius:99px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-size:15px}.hslot .sbar input::placeholder{color:rgba(255,255,255,.65)}.hslot .sbar input:focus{background:rgba(255,255,255,.16);outline:2px solid var(--lemon);outline-offset:1px}
+.hslot .sbar .btn{min-height:40px;padding:8px 16px;border-radius:99px;background:var(--lemon);color:var(--teal);border:0}.hslot .sbar .btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.3);white-space:nowrap}.hslot .sbar .btn.ghost .ic{color:var(--coral)}
+@media(max-width:760px){.hslot{display:none}}.sbar input{flex:1;min-width:0}
 .sres{display:grid;gap:10px;margin-top:16px}
 .sres a{display:block;padding:12px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);color:inherit;text-decoration:none}
 .sres a b{display:block;font-size:17px}.sres mark{background:var(--lemon);color:var(--teal);border-radius:3px;padding:0 2px}
 #map{height:min(70vh,620px);border-radius:18px;border:1.5px solid var(--line);z-index:0}
 .mleg{display:flex;flex-wrap:wrap;gap:14px;align-items:center;margin:0 0 12px;font-size:14px}.mleg i{display:inline-block;width:14px;height:14px;border-radius:50%;vertical-align:-2px;margin-right:6px;border:2px solid #fff;box-shadow:0 0 0 1px #0003}
-.item.match{border-color:var(--coral);box-shadow:0 0 0 2px var(--coral)}
-.item.match:after{content:'Match ♥';position:absolute;top:-11px;right:14px;background:var(--coral);color:#fff;font-size:12px;font-weight:700;padding:3px 10px;border-radius:99px;z-index:2}
+.agd{display:flex;gap:10px;align-items:center;padding:8px 12px;border-radius:12px;background:color-mix(in srgb,var(--coral) 10%,var(--bg));color:var(--ink)}.agd .ic{color:var(--coral)}.agd small{display:block;font-size:12px;font-weight:700;color:var(--coral)}.agd b{font-size:16px}
+.item.match{border-color:var(--line);box-shadow:none}
+.item.match:after{content:'♥ Match';position:absolute;top:-10px;right:14px;background:var(--bg);color:var(--coral);border:1.5px solid color-mix(in srgb,var(--coral) 55%,transparent);font-size:11.5px;font-weight:700;padding:2px 9px;border-radius:99px;z-index:2}
 .item{position:relative}
-.mstrip{background:light-dark(#fdecee,#3a2326);border:1.5px solid var(--coral);border-radius:18px;padding:12px 16px;margin:0 0 18px}
+.mstrip{background:color-mix(in srgb,var(--coral) 7%,var(--bg));border:1.5px solid var(--line);border-left:4px solid var(--coral);border-radius:18px;padding:12px 16px;margin:0 0 18px}
 .mstrip h3{margin:0 0 4px;font-size:18px}.mstrip p{margin:0 0 8px;color:var(--mute);font-size:14px}
 .mstrip .chips{display:flex;flex-wrap:wrap;gap:6px}
 button.rate.qr{border:0;background:none;padding:2px 4px;margin:0 -4px;border-radius:8px;font:inherit;color:inherit;cursor:pointer;width:calc(100% + 8px);text-align:left;min-height:32px}
@@ -354,6 +361,7 @@ dialog.pcard{width:min(980px,calc(100vw - 12px));background:transparent;box-shad
     <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#f3c623"/><path d="M20 30s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z" fill="#e8505b"/></svg>
     <span data-t="siteName">Just us</span>
   </a>
+  <div id="hslot" class="hslot"></div>
   <button class="hdr-btn" id="bell" hidden aria-label="Notifications" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" fill="currentColor"/></svg><span class="nbadge" id="nbadge" hidden></span></button>
   <button class="hdr-btn" id="logout" hidden aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5zm6.6 4.4-1.4 1.4 2.2 2.2H9v2h8.4l-2.2 2.2 1.4 1.4L21.2 12z" fill="currentColor"/></svg></button>
   <div class="langs" role="group" aria-label="Language">
@@ -437,6 +445,8 @@ tv:'<path d="M3 6h18a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H3a1 1 0 0 1-1-1V7a1 1 0 0 1 
 ext:'<path d="M14 3h7v7h-2V6.4l-9.3 9.3-1.4-1.4L17.6 5H14zM5 5h6v2H5v12h12v-6h2v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2z" fill="currentColor"/>'
 };
 const ic=(n,s=22)=>`<svg width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true" class="ic">${ICONS[n]||ICONS.star}</svg>`;
+const pdeco=n=>`<svg class="pdeco" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||ICONS.star}</svg>`;
+const pageCol=pid=>{const p=pages.get(pid);return catCol(p&&cats.get(p.cat))};
 const catCol=c=>c&&COLORS.includes(c.color)?c.color:'#183c38';
 const cic=(n,s)=>`<span class="cic">${ic(n,s||22)}</span>`;
 const CAT_ICONS=['plane','star','camera','gift','heart','book','music','food','cat','lemon','home','cart','film','tv'];
@@ -595,7 +605,8 @@ function render(){
  else if(r.v==='cat'&&cats.get(r.id))html=viewCat(cats.get(r.id));
  else if(r.v==='page'&&pages.get(r.id))html=viewPage(pages.get(r.id));
  else html=viewHome();
- if(db)html=topStrip(r.v)+html;
+ const wide=matchMedia('(min-width:761px)').matches;const hs=$('#hslot');if(hs){const hh=db&&wide?topStrip(r.v,1):'';const typing=document.activeElement&&hs.contains(document.activeElement)&&hs.innerHTML;if(!typing&&hs.dataset.h!==hh){hs.innerHTML=hh;hs.dataset.h=hh}}
+ if(db&&!wide)html=topStrip(r.v)+html;
  if(document.activeElement&&document.activeElement.id==='pw'&&render.last===location.hash)return;
  const tf=$('#tapp-frame');if(tf&&r.v==='page'&&render.last===location.hash&&tf.dataset.key===tappKey(pages.get(r.id))){const host=tf.closest('.tapp');const tmp=document.createElement('div');tmp.innerHTML=html;const neu=tmp.querySelector('.tapp');const main=$('#main');for(const ch of [...main.children])if(ch!==host)ch.remove();let before=true;for(const ch of [...tmp.children]){if(ch===neu){before=false;continue}if(before)main.insertBefore(ch,host);else main.appendChild(ch)}render.last=location.hash;if(pcOpen&&dlg.open)refreshPc();return}
  const keepMap=r.v==='map'&&render.last===location.hash&&mapObj&&$('#map')&&mapObj.getContainer()===$('#map')?$('#map'):null;if(keepMap)keepMap.remove();
@@ -660,7 +671,7 @@ const okT=v=>/^\d{1,2}:\d{2}$/.test(String(v||''));
 function itemCard(i,fields){const d=loc(itemData(i));if(!d)return `<article class="item"><span class="chip lock">${ic('lock',13)}${esc(t('lockedItems'))}</span></article>`;
  const has=k=>fields.some(f=>f.k===k);const href=mapHref(d);const isPlan=fields.some(f=>f.k==='wantedJ')&&fields.some(f=>f.l==='location');
  let head='';if(isPlan){const raw=itemData(i)||{};const inf=raw.info||{};const cov=raw.cover?blobUrl(raw.cover):(/^https:\/\/upload\.wikimedia\.org\//.test(inf.poster||'')?inf.poster:'');
-  head=`<div class="poster" style="${cov?`background-image:url('${esc(cov)}')`:'background:linear-gradient(135deg,#183c38,#2f8f9d)'}">${canWrite?`<div class="pbtn">${assets?`<label>${ic('camera',15)}&nbsp;${esc(t('addCover'))}<input type="file" accept="image/*" class="sr" data-cover="${esc(i.id)}"></label>`:''}<button type="button" data-act="refresh" data-id="${esc(i.id)}" aria-label="${esc(t('refreshInfo'))}" title="${esc(t('refreshInfo'))}">${ic('refresh',16)}</button></div>`:''}<h3>${esc(d.title||'')}</h3></div>`}
+  head=`<div class="poster${cov?'':' pdraw'}" style="${cov?`background-image:url('${esc(cov)}')`:`--cc:${esc(pageCol(i.page))}`}">${cov?'':pdeco('plane')}${canWrite?`<div class="pbtn">${assets?`<label>${ic('camera',15)}&nbsp;${esc(t('addCover'))}<input type="file" accept="image/*" class="sr" data-cover="${esc(i.id)}"></label>`:''}<button type="button" data-act="refresh" data-id="${esc(i.id)}" aria-label="${esc(t('refreshInfo'))}" title="${esc(t('refreshInfo'))}">${ic('refresh',16)}</button></div>`:''}<h3>${esc(d.title||'')}</h3></div>`}
  return `<article data-item="${esc(i.id)}" tabindex="0" class="item ${d.done?'done':''} ${has('rateJ')&&isMatch(itemData(i))&&!isTravel(pages.get(i.page))?'match':''}">${head}<div class="item-h" ${isPlan?'style="display:none"':''}>${has('done')&&canWrite?`<button class="check" data-act="toggle" data-id="${esc(i.id)}" aria-pressed="${!!d.done}" aria-label="${esc(t('done'))}">${d.done?ic('tick',18):''}</button>`:''}<h3>${esc(d.title||'')}</h3>${has('rate')?'':''}</div>
  ${has('rateJ')?rates2(itemData(i),i.id):''}
  ${d.date?`<span class="chip">${fmtD(d.date)}${okT(d.time)?' · '+esc(d.time):''}</span>`:okT(d.time)&&has('time')&&!agreed(d)?`<span class="chip">${ic('clock',14)}${esc(d.time)}</span>`:''}
@@ -668,8 +679,8 @@ function itemCard(i,fields){const d=loc(itemData(i));if(!d)return `<article clas
  ${(d.price||d.owner)&&has('owner')?`<div style="display:flex;gap:6px;flex-wrap:wrap">${d.price?`<span class="chip lemon">${ic('tag',14)}${esc(d.price)}</span>`:''}${['J','I','B'].includes(d.owner)?`<span class="chip own-${d.owner}">${esc(t('wishOf',{n:whoLbl(d.owner)}))}</span>`:''}</div>`:''}
  ${d.text?`<p class="txt">${esc(d.text)}</p>`:''}
  ${d.theme&&has('theme')?`<div><span class="chip lemon">${esc(t('th_'+d.theme))}</span></div>`:''}
- ${agreed(d)?`<div><span class="chip lock">${esc(t('agreed'))} · ${rangeTxt(d.wantedJ,d.endJ)}${okT(d.time)?' · '+esc(d.time):''}</span></div>`:''}
- ${d.wantedJ||d.possibleJ||d.wantedI||d.possibleI?`<div style="display:grid;gap:4px">${[['J','João'],['I','Irene']].map(([x,n])=>d['wanted'+x]||d['possible'+x]?`<div><span class="lbl pn pn-${x}">${esc(n)}</span> ${d['wanted'+x]?`<b>${rangeTxt(d['wanted'+x],d['end'+x])}</b>`:''}${d['wanted'+x]&&d['possible'+x]?' · ':''}${d['possible'+x]?esc(d['possible'+x]):''}</div>`:'').join('')}</div>`:''}
+ ${agreed(d)?`<div class="agd">${ic('cal',20)}<span><small>${esc(t('agreed'))}</small><b>${rangeTxt(d.wantedJ,d.endJ)}${okT(d.time)?' · '+esc(d.time):''}</b></span></div>`:''}
+ ${(()=>{const ag=agreed(d);const rows=[['J','João'],['I','Irene']].map(([x,n])=>{const w=!ag&&d['wanted'+x],ps=d['possible'+x];return w||ps?`<div><span class="lbl pn pn-${x}">${esc(n)}</span> ${w?`<b>${rangeTxt(d['wanted'+x],d['end'+x])}</b>`:''}${w&&ps?' · ':''}${ps?esc(ps):''}</div>`:''}).join('');return rows?`<div style="display:grid;gap:4px">${rows}</div>`:''})()}
  ${d.wanted||d.possible?`<div>${d.wanted?`<div><span class="lbl">${esc(t('wantedDate'))}:</span> <b>${fmtD(d.wanted)}</b></div>`:''}${d.possible?`<div><span class="lbl">${esc(t('possibleDates'))}:</span> ${esc(d.possible)}</div>`:''}</div>`:''}
  ${d.address?`<div>${ic('pin',16)} ${esc(d.address)}</div>`:''}
  ${href?`<a class="maplink" href="${esc(href)}" target="_blank" rel="noopener">${ic('pin',16)}${esc(t('openMap'))}</a>`:''}
@@ -700,7 +711,7 @@ function mediaCard(i,ty){const raw=itemData(i);if(!raw)return `<article class="i
  const imdb=inf.imdbUrl||'https://www.imdb.com/find/?q='+encodeURIComponent(raw.title||'');
  const buy=(inf.buy&&inf.buy.length?inf.buy:[{store:'Fnac',url:'https://www.fnac.pt/SearchResult/ResultList.aspx?Search='+encodeURIComponent((raw.title||'')+' '+(raw.author||inf.author||''))}]).filter(b=>okUrl(b.url));
  const isBusy=busy.has(i.id);
- return `<article data-item="${esc(i.id)}" tabindex="0" class="item ${d.done?'done':''} ${isMatch(raw)&&!ty._nr?'match':''}"><div class="poster" style="${bg}">
+ return `<article data-item="${esc(i.id)}" tabindex="0" class="item ${d.done?'done':''} ${isMatch(raw)&&!ty._nr?'match':''}"><div class="poster${cov?'':' pdraw'}" style="${cov?bg:`--cc:${esc(pageCol(i.page))}`}">${cov?'':pdeco(ty.icon||'film')}
  ${canWrite?`<div class="pbtn">${assets?`<label>${ic('camera',15)}&nbsp;${esc(t('addCover'))}<input type="file" accept="image/*" class="sr" data-cover="${esc(i.id)}"></label>`:''}${sample?`<button type="button" data-act="refresh" data-id="${esc(i.id)}" aria-label="${esc(t('refreshInfo'))}" title="${esc(t('refreshInfo'))}">${ic('refresh',16)}</button>`:''}</div>`:''}
  <h3>${esc(inf.title&&inf.found!==false?inf.title:d.title||'')}</h3>${sub?`<small>${esc(sub)}</small>`:''}${inf.genre?`<small>${esc(inf.genre)}</small>`:''}</div>
  ${isBusy?`<span class="busy">${esc(t('lookingUp'))}</span>`:''}
@@ -1529,9 +1540,10 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=
  if(d.rateJ===undefined&&d.rate!==undefined&&d.rate!==null&&d.rate!==''&&x==='I')nd.rateJ=+d.rate;if('rate' in nd)delete nd.rate;
  qOpen='';await guard(()=>saveItem(i.page,i.id,nd,null,keys[i.page]));render()},true);
 
-function topStrip(v){const u=unread();return `<div class="tstrip"><div class="wrap"><form data-form="search" class="sbar" role="search"><input type="search" name="q" ${v==='search'?`id="q" value="${esc(searchQ)}"`:''} placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}"><button class="btn" type="submit">${esc(t('search'))}</button><a class="btn ghost hsc" href="#messages" ${v==='msgs'?'aria-current="page"':''}>${ic('heart',18)}${esc(t('messages'))}${u?` <span class="chip lock">${u}</span>`:''}</a></form></div></div>`}
+function topStrip(v,inHead){const u=unread();const f=`<form data-form="search" class="sbar" role="search"><input type="search" name="q" ${v==='search'?`id="q" value="${esc(searchQ)}"`:''} placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}"><button class="btn" type="submit">${esc(t('search'))}</button><a class="btn ghost hsc" href="#messages" ${v==='msgs'?'aria-current="page"':''}>${ic('heart',18)}${esc(t('messages'))}${u?` <span class="chip lock">${u}</span>`:''}</a></form>`;return inHead?f:`<div class="tstrip"><div class="wrap">${f}</div></div>`}
 /* ---------- search ---------- */
 let searchQ='';
+matchMedia('(min-width:761px)').addEventListener('change',()=>{try{const hs=$('#hslot');if(hs){hs.innerHTML='';hs.dataset.h=''}render.last='';schedule()}catch(e){}});
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function itemTexts(d){const out=[];const add=v=>{if(v&&typeof v==='string')out.push(v)};
  for(const k of ['title','text','next','possible','possibleJ','possibleI','caption','address','cost','author','store'])add(d[k]);
