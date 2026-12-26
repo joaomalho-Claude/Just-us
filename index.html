@@ -15,7 +15,10 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Just us">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="preload" as="style" href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600&display=swap" onload="this.onload=null;this.rel='stylesheet'">
+<noscript><link href="https://fonts.googleapis.com/css2?family=Young+Serif&family=Figtree:wght@400;500;600;700&family=Caveat:wght@600&display=swap" rel="stylesheet"></noscript>
+<link rel="preconnect" href="https://dzfppknrhhfhvjkgfbrp.supabase.co" crossorigin>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.121.0/dist/umd/supabase.js"></script>
 <style>
 :root{color-scheme:light dark;
@@ -3531,19 +3534,32 @@ const offKV=(()=>{let p=null;const open=()=>p||(p=new Promise((ok,ko)=>{try{cons
 let offAt=0;
 function offShow(){if(!offAt)return;const d=new Date(offAt);status(t('offCopy',{d:fmtD(ymd(d)),h:d.toLocaleTimeString(locale(),{hour:'2-digit',minute:'2-digit'})}))}
 addEventListener('online',()=>{if(offAt&&db&&db.reloadAll)db.reloadAll()});
-function makeDb(){const cache={},ls2={};const svT={};
- const save=col=>{clearTimeout(svT[col]);svT[col]=setTimeout(()=>{const m=cache[col];if(m)offKV.set('col:'+col,{at:Date.now(),rows:[...m]})},1500)};
+function makeDb(){const cache={},ls2={};const svT={};const ua={},full={};
+ const save=col=>{clearTimeout(svT[col]);svT[col]=setTimeout(()=>{const m=cache[col];if(m)offKV.set('col:'+col,{at:Date.now(),rows:[...m],ua:ua[col]||null,full:full[col]||0})},1500)};
  const emit=col=>{const m=cache[col]||new Map();const docs=[...m].map(([id,d])=>({id,exists:true,data:()=>d,metadata:{fromCache:false}}));(ls2[col]||[]).forEach(cb=>cb({docs,size:docs.length,empty:!docs.length,metadata:{fromCache:false,hasPendingWrites:false},docChanges:()=>[]}));if(!col.startsWith('_'))save(col)};
- async function load(col){const all=[];try{for(let f=0;;f+=1000){const{data,error}=await sb.from('docs').select('id,data').eq('col',col).range(f,f+999);if(error)throw error;all.push(...data);if(data.length<1000)break}}catch(e){const c=await offKV.get('col:'+col);if(c&&c.rows){cache[col]=new Map(c.rows);offAt=offAt?Math.min(offAt,c.at):c.at;emit(col);offShow();return}throw e}
-  cache[col]=new Map(all.map(r=>[r.id,r.data]));if(offAt){offAt=0;status('')}emit(col)}
+ /* 207: incremental sync. With a copy already on this device, only the list of ids + dates comes from the server,
+    and only what changed is downloaded (a full reload at most once a day). Same result as before, much less to download. */
+ const page=async(sel,f0)=>{const all=[];for(let f=0;;f+=1000){const{data,error}=await f0(sb.from('docs').select(sel)).range(f,f+999);if(error)throw error;all.push(...data);if(data.length<1000)break}return all};
+ async function load(col){try{
+   let prev=cache[col]&&ua[col]?{rows:cache[col],ua:ua[col],full:full[col]||0}:null;
+   if(!prev){const c=await offKV.get('col:'+col);if(c&&c.rows&&c.ua)prev={rows:new Map(c.rows),ua:c.ua,full:c.full||0}}
+   if(prev&&Date.now()-prev.full<864e5){
+    const ids=await page('id,updated_at',q=>q.eq('col',col));const need=ids.filter(r=>!prev.rows.has(r.id)||prev.ua[r.id]!==r.updated_at).map(r=>r.id);
+    const got=new Map();for(let i=0;i<need.length;i+=150){const ch=need.slice(i,i+150);const{data,error}=await sb.from('docs').select('id,data,updated_at').eq('col',col).in('id',ch);if(error)throw error;for(const r of data||[])got.set(r.id,r)}
+    const m=new Map(),u={};for(const r of ids){const g=got.get(r.id);if(g){m.set(r.id,g.data);u[r.id]=g.updated_at}else if(prev.rows.has(r.id)&&!need.includes(r.id)){m.set(r.id,prev.rows.get(r.id));u[r.id]=r.updated_at}}
+    cache[col]=m;ua[col]=u;full[col]=prev.full;dlStat.inc+=need.length;dlStat.skip+=ids.length-need.length}
+   else{const all=await page('id,data,updated_at',q=>q.eq('col',col));cache[col]=new Map(all.map(r=>[r.id,r.data]));const u={};for(const r of all)u[r.id]=r.updated_at;ua[col]=u;full[col]=Date.now();dlStat.full+=all.length}}
+  catch(e){const c=await offKV.get('col:'+col);if(c&&c.rows){cache[col]=new Map(c.rows);offAt=offAt?Math.min(offAt,c.at):c.at;emit(col);offShow();return}throw e}
+  if(offAt){offAt=0;status('')}emit(col)}
+ let lastVis=Date.now();
  const reloadAll=()=>Object.keys(ls2).forEach(c=>load(c).catch(e=>console.warn(e)));
- sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const r=(p.new&&p.new.path)?p.new:p.old;if(!r||!r.path)return;const i=r.path.indexOf('/');const col=r.path.slice(0,i),id=r.path.slice(i+1);if(!cache[col])return;if(p.eventType==='DELETE')cache[col].delete(id);else if(p.new&&p.new.data)cache[col].set(id,p.new.data);else{load(col);return}emit(col)}).subscribe();
- document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible')reloadAll()});
+ sb.channel('docs-live').on('postgres_changes',{event:'*',schema:'public',table:'docs'},p=>{const r=(p.new&&p.new.path)?p.new:p.old;if(!r||!r.path)return;const i=r.path.indexOf('/');const col=r.path.slice(0,i),id=r.path.slice(i+1);if(!cache[col])return;if(p.eventType==='DELETE'){cache[col].delete(id);if(ua[col])delete ua[col][id]}else if(p.new&&p.new.data){cache[col].set(id,p.new.data);if(ua[col])ua[col][id]=p.new.updated_at}else{load(col);return}emit(col)}).subscribe();
+ document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){if(Date.now()-lastVis>20000)reloadAll()}else lastVis=Date.now()});
  const doc=path=>{const i=path.indexOf('/');const col=path.slice(0,i),id=path.slice(i+1);return{
-  async set(data){const{error}=await sb.from('docs').upsert({path,col,id,data,updated_at:new Date().toISOString()});if(error)throw error;(cache[col]||(cache[col]=new Map())).set(id,data);emit(col)},
+  async set(data){const up=new Date().toISOString();const{error}=await sb.from('docs').upsert({path,col,id,data,updated_at:up});if(error)throw error;(cache[col]||(cache[col]=new Map())).set(id,data);if(ua[col])ua[col][id]='';emit(col)},
   async delete(){const{error}=await sb.from('docs').delete().eq('path',path);if(error)throw error;cache[col]&&cache[col].delete(id);emit(col)}}};
  return{doc,reloadAll,collection:col=>({doc:id=>doc(col+'/'+id),onSnapshot(cb,err){(ls2[col]||(ls2[col]=[])).push(cb);load(col).catch(e=>err&&err(e));return()=>{}}})}}
-const signed={},pend=new Set();let sTimer=0;
+const signed={},pend=new Set();let sTimer=0;const dlStat={full:0,inc:0,skip:0};
 function blobUrl(id){if(!id||typeof id!=='string')return '';const x=signed[id];if(x&&x.exp>Date.now())return x.url;pend.add(id);clearTimeout(sTimer);sTimer=setTimeout(flushSigned,40);return ''}
 async function flushSigned(){const ids=[...pend];pend.clear();if(!ids.length)return;try{const{data,error}=await sb.storage.from(BUCKET).createSignedUrls(ids,86400);if(error)throw error;(data||[]).forEach((r,i)=>{if(r&&r.signedUrl)signed[ids[i]]={url:r.signedUrl,exp:Date.now()+82800000}})}catch(e){console.warn(e);if(navigator.serviceWorker&&navigator.serviceWorker.controller)ids.forEach(id=>{signed[id]={url:SB_URL+'/storage/v1/object/sign/'+BUCKET+'/'+id+'?jloff=1',exp:Date.now()+60000}})}schedule()}
 async function signOne(id){const u=blobUrl(id);if(u)return u;const{data,error}=await sb.storage.from(BUCKET).createSignedUrl(id,86400);if(error)throw error;signed[id]={url:data.signedUrl,exp:Date.now()+82800000};return data.signedUrl}

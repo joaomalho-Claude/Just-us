@@ -1,11 +1,16 @@
-// Just us: service worker.
+// Just us: service worker (v3).
 // Pages and the site's own files: network first (always the latest version), with the last copy as a fallback when there is no connection.
 // Versioned libraries from the CDN: cache first. Private photos: the last copy is kept by path (without the signed token) for offline use.
 const SHELL = 'jl-shell-v2', LIBS = 'jl-libs-v1', PICS = 'jl-pics-v1';
+const J = 'https://cdn.jsdelivr.net/npm/';
+const PRE = [J + '@supabase/supabase-js@2.121.0/dist/umd/supabase.js', J + 'leaflet@1.9.4/dist/leaflet.js', J + 'leaflet@1.9.4/dist/leaflet.css',
+  J + 'pdfjs-dist@4.10.38/legacy/build/pdf.min.mjs', J + 'pdfjs-dist@4.10.38/legacy/build/pdf.worker.min.mjs'];
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil((async () => {
   for (const k of await caches.keys()) if (k.startsWith('jl-') && ![SHELL, LIBS, PICS, 'jl-docs-v1'].includes(k)) await caches.delete(k);
   await self.clients.claim();
+  // 207: the parts that only load when needed (map, PDF viewer) are kept ready here too, so they still open without internet
+  try { const c = await caches.open(LIBS); for (const u of PRE) if (!(await c.match(u))) { const r = await fetch(u, { mode: 'cors' }); if (r.ok) await c.put(u, r); } } catch (err) {}
 })()));
 const offlinePage = () => new Response(
   '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;background:#183c38;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><p>Sem internet / No connection<br><br>♥</p>',
