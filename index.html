@@ -207,7 +207,7 @@ footer .wrap{padding:22px 18px;display:flex;flex-wrap:wrap;gap:10px;justify-cont
 header.top .wrap:has(.hslot:not(:empty)) .brand{flex:none}.hslot{flex:1;min-width:0;display:flex;justify-content:center}.hslot:empty{display:none}.hslot .sbar{width:100%;max-width:640px;margin:0 8px}
 .hslot .sbar input{min-height:40px;padding:8px 14px;border-radius:99px;border:1.5px solid rgba(255,255,255,.18);background:rgba(255,255,255,.1);color:#fff;font-size:15px}.hslot .sbar input::placeholder{color:rgba(255,255,255,.65)}.hslot .sbar input:focus{background:rgba(255,255,255,.16);outline:2px solid var(--lemon);outline-offset:1px}
 .hslot .sbar .btn{min-height:40px;padding:8px 16px;border-radius:99px;background:var(--lemon);color:var(--teal);border:0}.hslot .sbar .btn.ghost{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.3);white-space:nowrap}.hslot .sbar .btn.ghost .ic{color:var(--coral)}
-@media(max-width:760px){.hslot{display:none}}.sbar input{flex:1;min-width:0}
+@media(max-width:760px){.hslot{display:none}body:not(.sopen) .tstrip{display:none}#sbtn{margin-left:auto}.tstrip{animation:sdrop .18s ease-out}}@keyframes sdrop{from{opacity:0;transform:translateY(-6px)}}@media(min-width:761px){#sbtn{display:none!important}}body.sopen #sbtn{background:var(--lemon);color:var(--teal)}.sbar input{flex:1;min-width:0}
 .sres{display:grid;gap:10px;margin-top:16px}
 .sres a{display:block;padding:12px 16px;border-radius:14px;background:var(--card);border:1.5px solid var(--line);color:inherit;text-decoration:none}
 .sres a b{display:block;font-size:17px}.sres mark{background:var(--lemon);color:var(--teal);border-radius:3px;padding:0 2px}
@@ -450,6 +450,7 @@ dialog.pcard{width:min(980px,calc(100vw - 12px));background:transparent;box-shad
     <svg width="34" height="34" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="19" fill="#f3c623"/><path d="M20 30s-9-5.6-9-12a5 5 0 0 1 9-3 5 5 0 0 1 9 3c0 6.4-9 12-9 12z" fill="#e8505b"/></svg>
   </a>
   <div id="hslot" class="hslot"></div>
+  <button class="hdr-btn" id="sbtn" hidden aria-label="Search" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3a7 7 0 0 1 5.6 11.2l5.1 5.1-1.4 1.4-5.1-5.1A7 7 0 1 1 10 3zm0 2a5 5 0 1 0 0 10 5 5 0 0 0 0-10z" fill="currentColor"/></svg></button>
   <button class="hdr-btn" id="bell" hidden aria-label="Notifications" aria-expanded="false"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22a2.5 2.5 0 0 0 2.45-2h-4.9A2.5 2.5 0 0 0 12 22zm7-6V11a7 7 0 0 0-5.5-6.84V3a1.5 1.5 0 0 0-3 0v1.16A7 7 0 0 0 5 11v5l-2 2v1h18v-1z" fill="currentColor"/></svg><span class="nbadge" id="nbadge" hidden></span></button>
   <button class="hdr-btn" id="logout" hidden aria-label="Sign out" title="Sign out"><svg width="18" height="18" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h5v-2H5V5h5zm6.6 4.4-1.4 1.4 2.2 2.2H9v2h8.4l-2.2 2.2 1.4 1.4L21.2 12z" fill="currentColor"/></svg></button>
   <div class="langs" role="group" aria-label="Language">
@@ -695,7 +696,7 @@ function render(){
  else if(r.v==='page'&&pages.get(r.id))html=viewPage(pages.get(r.id));
  else html=viewHome();
  const wide=matchMedia('(min-width:761px)').matches;const hs=$('#hslot');if(hs){const hh=db&&wide?topStrip(r.v,1):'';const typing=document.activeElement&&hs.contains(document.activeElement)&&hs.innerHTML;if(!typing&&hs.dataset.h!==hh){hs.innerHTML=hh;hs.dataset.h=hh}}
- if(db&&!wide)html=topStrip(r.v)+html;
+ if(db&&!wide)html=topStrip(r.v)+html;{const sb=$('#sbtn');if(sb){sb.hidden=!db;if(sb.dataset.h!==location.hash){sOpen=r.v==='search';sb.dataset.h=location.hash}document.body.classList.toggle('sopen',sOpen);sb.setAttribute('aria-expanded',sOpen)}}
  if(document.activeElement&&document.activeElement.id==='pw'&&render.last===location.hash)return;
  const tf=$('#tapp-frame');if(tf&&r.v==='page'&&render.last===location.hash&&tf.dataset.key===tappKey(pages.get(r.id))){const host=tf.closest('.tapp');const tmp=document.createElement('div');tmp.innerHTML=html;const neu=tmp.querySelector('.tapp');host.className=neu.className;const main=$('#main');for(const ch of [...main.children])if(ch!==host)ch.remove();let before=true;for(const ch of [...tmp.children]){if(ch===neu){before=false;continue}if(before)main.insertBefore(ch,host);else main.appendChild(ch)}render.last=location.hash;if(pcOpen&&dlg.open)refreshPc();return}
  const keepMap=r.v==='map'&&render.last===location.hash&&mapObj&&$('#map')&&mapObj.getContainer()===$('#map')?$('#map'):null;if(keepMap)keepMap.remove();
@@ -1810,7 +1811,9 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=
 
 function topStrip(v,inHead){const u=unread();const f=`<form data-form="search" class="sbar" role="search"><input type="search" name="q" ${v==='search'?`id="q" value="${esc(searchQ)}"`:''} placeholder="${esc(t('searchPh'))}" aria-label="${esc(t('search'))}"><button class="btn" type="submit">${esc(t('search'))}</button><a class="btn ghost hsc" href="#messages" ${v==='msgs'?'aria-current="page"':''}>${ic('heart',18)}${esc(t('messages'))}${u?` <span class="chip lock">${u}</span>`:''}</a></form>`;return inHead?f:`<div class="tstrip"><div class="wrap">${f}</div></div>`}
 /* ---------- search ---------- */
-let searchQ='';
+let searchQ='';let sOpen=false;
+/* on phones the search bar hides behind the magnifier in the top bar */
+document.addEventListener('click',e=>{if(!e.target.closest('#sbtn'))return;sOpen=!sOpen;document.body.classList.toggle('sopen',sOpen);e.target.closest('#sbtn').setAttribute('aria-expanded',sOpen);if(sOpen){const i=document.querySelector('.tstrip input');if(i){i.focus();scrollTo({top:0,behavior:'smooth'})}}});
 matchMedia('(min-width:761px)').addEventListener('change',()=>{try{const hs=$('#hslot');if(hs){hs.innerHTML='';hs.dataset.h=''}render.last='';schedule()}catch(e){}});
 const norm=x=>String(x||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 function itemTexts(d){const out=[];const add=v=>{if(v&&typeof v==='string')out.push(v)};
