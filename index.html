@@ -2105,7 +2105,7 @@ function heartBurst(el){if(matchMedia('(prefers-reduced-motion: reduce)').matche
  for(let k=0;k<9;k++){const h=document.createElement('span');h.className='heartfx';h.textContent='♥';h.style.left=(r.left+r.width/2-10+(Math.random()*40-20))+'px';h.style.top=(r.top+Math.min(r.height,60)/2)+'px';h.style.setProperty('--dx',(Math.random()*120-60)+'px');h.style.setProperty('--rt',(Math.random()*50-25)+'deg');h.style.animationDelay=(k*45)+'ms';h.style.fontSize=(16+Math.random()*14)+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1500)}}
 
 let qOpen='';
-const RANKT=['plans','dates','film','show','book'];
+const RANKT=['plans','dates','try','film','show','book'];
 function rankBox(all,full,ptype){const rows=[],miss={J:[],I:[],both:[]};
  for(const i of all){const d=itemData(i);if(!d||d.done)continue;const j=rateOf(d,'J'),r=rateOf(d,'I');const ti=(loc(d)||{}).title||'';
   if(j===null&&r===null)miss.both.push(ti);else if(j===null)miss.J.push(ti);else if(r===null)miss.I.push(ti);else rows.push({i,ti,j,r,avg:(j+r)/2,min:Math.min(j,r),dt:d.wantedJ||d.wantedI||'9999'})}
