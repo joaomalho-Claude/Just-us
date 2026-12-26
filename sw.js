@@ -1,4 +1,4 @@
-// Just us: service worker (v4).
+// Just us: service worker (v5).
 // Pages and the site's own files: network first (always the latest version), with the last copy as a fallback when there is no connection.
 // Versioned libraries from the CDN: cache first. Private photos: the last copy is kept by path (without the signed token) for offline use.
 const SHELL = 'jl-shell-v2', LIBS = 'jl-libs-v1', PICS = 'jl-pics-v1';
@@ -17,7 +17,21 @@ const offlinePage = () => new Response(
   { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
 const picKey = url => { const u = new URL(url); return u.origin + u.pathname; };
 self.addEventListener('fetch', e => {
-  const r = e.request; if (r.method !== 'GET') return;
+  const r = e.request;
+  // 222: Share → Just us (Android). The shared text and image are kept for a moment in a local cache and the site opens to read them.
+  if (r.method === 'POST' && new URL(r.url).searchParams.has('share-target')) {
+    e.respondWith((async () => {
+      try {
+        const fd = await r.formData(); const c = await caches.open('js-share');
+        await c.put('/share/text', new Response(JSON.stringify({ title: fd.get('title') || '', text: fd.get('text') || '', url: fd.get('url') || '' }), { headers: { 'Content-Type': 'application/json' } }));
+        const f = fd.get('img');
+        if (f && f.size) await c.put('/share/img', new Response(f, { headers: { 'Content-Type': f.type || 'image/jpeg', 'x-name': encodeURIComponent(f.name || '') } })); else await c.delete('/share/img');
+      } catch (err) {}
+      return Response.redirect(new URL('./?shared=1#home', self.registration.scope).href, 303);
+    })());
+    return;
+  }
+  if (r.method !== 'GET') return;
   const u = new URL(r.url);
   if (r.mode === 'navigate' || (u.origin === location.origin)) {
     e.respondWith((async () => {
