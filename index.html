@@ -517,6 +517,21 @@ dialog.pcard{width:min(980px,calc(100vw - 12px));background:transparent;box-shad
 .poster.pphoto{background-size:cover;background-position:center}
 .pg.pg-ph{padding-top:0;overflow:hidden}.pg-cov{display:block;margin:0 -16px 6px;height:120px;background-size:cover;background-position:center}.pg.pg-ph .pgi{margin-top:-30px;position:relative;background:var(--card);box-shadow:var(--shc)}
 @media(max-width:640px){.pg-cov{margin:0 -14px 6px}}
+
+/* smooth: pages and cards fade in, tabs slide, dialogs come up from the bottom on phones */
+@keyframes upIn{from{opacity:0;transform:translateY(10px)}}
+@keyframes tabIn{from{opacity:0;transform:translateX(calc(var(--tdir,1) * 22px))}}
+@keyframes sheetUp{from{transform:translateY(100%)}}
+.pg-enter #main .ph{animation:upIn .3s ease-out both}
+.pg-enter #main :is(.item,.pg,.bk,.cat,.today,.tcard,.trow,.agr a,.tl article,.how-c,.sres a){animation:upIn .38s cubic-bezier(.2,.8,.3,1) both}
+.pg-enter #main :is(.item,.pg,.bk,.cat,.tcard,.tl article):nth-child(2){animation-delay:.04s}.pg-enter #main :is(.item,.pg,.bk,.cat,.tcard,.tl article):nth-child(3){animation-delay:.08s}
+.pg-enter #main :is(.item,.pg,.bk,.cat,.tcard,.tl article):nth-child(4){animation-delay:.12s}.pg-enter #main :is(.item,.pg,.bk,.cat,.tcard,.tl article):nth-child(5){animation-delay:.16s}
+.pg-enter #main :is(.item,.pg,.bk,.cat,.tcard,.tl article):nth-child(n+6){animation-delay:.2s}
+.tab-enter .tpanel{animation:tabIn .3s cubic-bezier(.2,.8,.3,1) both}
+.ttabs button{transition:background .18s,color .18s,border-color .18s,transform .12s}.ttabs button:active{transform:scale(.97)}
+.btn,.icon-btn,.pills button{transition:background .16s,color .16s,border-color .16s,transform .12s}.btn:active,.icon-btn:active{transform:scale(.97)}
+@media(max-width:640px){dialog{margin:auto auto 0;width:100%;max-width:100%;border-radius:22px 22px 0 0;max-height:94dvh}dialog[open]{animation:sheetUp .28s cubic-bezier(.2,.8,.3,1)}}
+@media(prefers-reduced-motion:reduce){.pg-enter #main *,.tab-enter .tpanel,dialog[open]{animation:none!important}}
 </style>
 </head>
 <body>
@@ -1245,6 +1260,7 @@ document.addEventListener('submit',async e=>{const f=e.target;const k=f.dataset.
     ok=await guard(()=>db.doc('pages/'+id).set(clean({...base,title:'',desc:'',private:true,salt,lock})));if(ok){closeDlg();location.hash='p-'+id;showCode(code);return}}
    else{ok=await guard(()=>db.doc('pages/'+id).set(clean({...base,title:tv.title,desc:tv.desc,private:false,meta})));if(ok){closeDlg();location.hash='p-'+id;return}}}}
  if(ok)closeDlg();else if(btn){btn.disabled=false;btn.textContent=t('save')}});
+addEventListener('hashchange',()=>{document.body.classList.remove('pg-enter');void document.body.offsetWidth;document.body.classList.add('pg-enter');clearTimeout(window.__pe);window.__pe=setTimeout(()=>document.body.classList.remove('pg-enter'),700)});
 addEventListener('hashchange',()=>{const r=route();for(const k in keys)if(!(r.v==='page'&&r.id===k)){delete keys[k];delete metaPlain[k]}render()});
 
 /* export rows for markdown export */
@@ -1720,7 +1736,7 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act^
  if(a==='tStepAdd'){const box=b.parentElement.querySelector('.tsteps');box.insertAdjacentHTML('beforeend',tStepRow({}));box.lastElementChild.querySelector('input').focus();return}
  if(a==='tStepDel'){b.closest('.tstep').remove();return}
  if(a==='tStepUp'){const r=b.closest('.tstep');if(r.previousElementSibling)r.previousElementSibling.before(r);return}
- if(a==='tTab'){tTab=TK.includes(b.dataset.v)?b.dataset.v:'itin';try{sessionStorage.setItem('jl-ttab',tTab)}catch(x){}tFrameView();schedule();return}
+ if(a==='tTab'){const nv=TK.includes(b.dataset.v)?b.dataset.v:'itin';document.body.style.setProperty('--tdir',TK.indexOf(nv)>=TK.indexOf(tTab)?'1':'-1');document.body.classList.add('tab-enter');clearTimeout(window.__te);window.__te=setTimeout(()=>document.body.classList.remove('tab-enter'),450);tTab=nv;try{sessionStorage.setItem('jl-ttab',tTab)}catch(x){}tFrameView();schedule();return}
  if(a==='tEvMap'){const f=tEvF[b.dataset.v]||(tEvF[b.dataset.v]={d:'',ty:'',map:false});f.map=!f.map;schedule();return}
  if(!canWrite)return;
  if(a==='tNew'||a==='tNewAsk')return tAskKind(b.dataset.app);
