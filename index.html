@@ -2105,14 +2105,14 @@ function heartBurst(el){if(matchMedia('(prefers-reduced-motion: reduce)').matche
  for(let k=0;k<9;k++){const h=document.createElement('span');h.className='heartfx';h.textContent='♥';h.style.left=(r.left+r.width/2-10+(Math.random()*40-20))+'px';h.style.top=(r.top+Math.min(r.height,60)/2)+'px';h.style.setProperty('--dx',(Math.random()*120-60)+'px');h.style.setProperty('--rt',(Math.random()*50-25)+'deg');h.style.animationDelay=(k*45)+'ms';h.style.fontSize=(16+Math.random()*14)+'px';document.body.appendChild(h);setTimeout(()=>h.remove(),1500)}}
 
 let qOpen='';
-const RANKT=['plans','film','show','book'];
+const RANKT=['plans','dates','film','show','book'];
 function rankBox(all,full,ptype){const rows=[],miss={J:[],I:[],both:[]};
  for(const i of all){const d=itemData(i);if(!d||d.done)continue;const j=rateOf(d,'J'),r=rateOf(d,'I');const ti=(loc(d)||{}).title||'';
   if(j===null&&r===null)miss.both.push(ti);else if(j===null)miss.J.push(ti);else if(r===null)miss.I.push(ti);else rows.push({i,ti,j,r,avg:(j+r)/2,min:Math.min(j,r),dt:d.wantedJ||d.wantedI||'9999'})}
  rows.sort((a,b)=>b.avg-a.avg||b.min-a.min||String(a.dt).localeCompare(String(b.dt)));
  if(!full&&!rows.length)return '';if(full&&!rows.length&&!miss.J.length&&!miss.I.length&&!miss.both.length)return `<p class="note">${esc(t(ptype&&ptype!=='plans'?'rankNoneM':'rankNone'))}</p>`;const shown=full?rows:rows.slice(0,3);
  const medal=k=>['🥇','🥈','🥉'][k]||`<b>${k+1}.º</b>`;const list=a=>a.map(x=>esc(x)).join(', ');
- return `<div class="rank" ${full?'style="border:0;padding:0;margin:0;background:none"':''}>${full?'':`<h3>${esc(t('rankTop3'))}</h3>`}<p>${esc(t(ptype&&ptype!=='plans'?'rankSubM':'rankSub'))}</p>
+ return `<div class="rank" ${full?'style="border:0;padding:0;margin:0;background:none"':''}>${full?'':`<h3>${esc(t('rankTop3'))}</h3>`}<p>${esc(t(ptype&&!['plans','dates'].includes(ptype)?'rankSubM':'rankSub'))}</p>
  ${rows.length?`<ol>${shown.map((x,k)=>`<li><button type="button" data-pc="${esc(x.i.id)}"><span class="rk">${medal(k)}</span><span class="rt"><b>${esc(x.ti)}</b><span class="note"><span class="pn pn-J">João ${x.j}</span> · <span class="pn pn-I">Irene ${x.r}</span></span></span><span class="ra">${(Math.round(x.avg*10)/10).toString().replace('.',lang==='en'?'.':',')}</span></button></li>`).join('')}</ol>`:`<p class="note">${esc(t(ptype&&ptype!=='plans'?'rankNoneM':'rankNone'))}</p>`}
  ${full&&miss.I.length?`<p class="note">${esc(t('rankMissI'))}: ${list(miss.I)}</p>`:''}${full&&miss.J.length?`<p class="note">${esc(t('rankMissJ'))}: ${list(miss.J)}</p>`:''}${full&&miss.both.length?`<p class="note">${esc(t('rankMissB'))}: ${list(miss.both)}</p>`:''}</div>`}
 function matchStrip(arr){const ms=arr.filter(i=>isMatch(itemData(i)));if(!ms.length)return '';
