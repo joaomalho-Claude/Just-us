@@ -905,6 +905,18 @@ section.sec>.lbar{margin-bottom:14px}
 /* 236: cleaner cards — theme, "see in calendar" and "comes from" live in the detail */
 .items .item .c-th,.items .item .c-cal,.items .item .xls,.bks .bk .c-th,.bks .bk .c-cal,.bks .bk .c-from{display:none!important}
 .items .item .calk,.bks .bk .calk{cursor:pointer}
+
+/* 237: loading sketch, smoother sheets */
+.skel{padding:22px 0 30px}
+.skel .wrap{display:grid;gap:12px}
+.sk{display:block;border-radius:14px;background:linear-gradient(90deg,color-mix(in srgb,var(--ink) 7%,transparent) 0%,color-mix(in srgb,var(--ink) 13%,transparent) 50%,color-mix(in srgb,var(--ink) 7%,transparent) 100%);background-size:200% 100%;animation:skSh 1.2s linear infinite}
+.sk-c{width:150px;height:14px}.sk-h{width:min(70%,380px);height:40px}.sk-s{width:min(55%,300px);height:16px;margin-bottom:18px}
+.sk-g{grid-template-columns:repeat(auto-fill,minmax(240px,1fr))!important;margin-top:16px}
+.sk-card{height:150px;border-radius:var(--rc,18px)}
+.sk-in{animation:pgIn .3s}
+@keyframes skSh{from{background-position:200% 0}to{background-position:-200% 0}}
+@media(prefers-reduced-motion:reduce){.sk{animation:none}}
+@media(max-width:640px){dialog::backdrop{transition:none}dialog.pcard[open]{animation:sheetUp .3s cubic-bezier(.2,.8,.3,1)}}
 </style>
 </head>
 <body>
@@ -922,7 +934,7 @@ section.sec>.lbar{margin-bottom:14px}
   </div>
 </div></header>
 <div id="status" class="status" hidden><div class="wrap" id="statusTxt"></div></div>
-<main id="main"><div class="wrap sec"><p>Loading…</p></div></main>
+<main id="main"><div class="skel" aria-busy="true" aria-label="Loading"><div class="wrap"><i class="sk sk-c"></i><i class="sk sk-h"></i><i class="sk sk-s"></i></div><div class="wrap sk-g"><i class="sk sk-card"></i><i class="sk sk-card"></i><i class="sk sk-card"></i><i class="sk sk-card"></i></div></div></main>
 <footer><div class="wrap"><span id="footA">Just us</span><span class="fbtns" id="fbtns" hidden><a class="fbtn" id="trashBtn" href="#trash"></a><button type="button" class="fbtn" id="pwBtn"></button><button type="button" class="fbtn" id="themeBtn"></button></span><span id="footB"></span></div></footer>
 <div class="npanel um" id="umenu" hidden role="menu"><div class="um-h" id="umH"></div><div class="um-b" id="umB"></div></div>
 <nav class="bnav" id="bnav" hidden aria-label="Menu"></nav>
@@ -1280,6 +1292,13 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=
  const cur=gvMap[i.id];const prev=gvMap[i.id];if(a==='giftSet'){if(cur){schedule();return}gvMap[i.id]={st:'r',at:Date.now()}}else if(a==='giftBuy')gvMap[i.id]={...(cur||{at:Date.now()}),st:'b',bat:Date.now()};else delete gvMap[i.id];
  b.disabled=true;try{await gvSave();toast(a==='giftOff'?t('giftOffT'):t('giftT'));schedule()}catch(e){if(prev)gvMap[i.id]=prev;else delete gvMap[i.id];b.disabled=false;toast(t('failed'))}},true);
 function route(){const h=location.hash.slice(1);if(h.startsWith('c-')&&cats.size&&!cats.get(h.slice(2))){const tc=cats.get('trips')||[...cats.values()].find(c=>c.kind==='trips');let m={};try{m=JSON.parse(localStorage.getItem('jl-trav146')||'{}')}catch(e){}if(tc&&(Array.isArray(m.from)&&m.from.includes(h.slice(2))||migFlags.mig146))return{v:'cat',id:tc.id}}if(h==='messages')return{v:'msgs'};if(h==='memories')return{v:'mems'};if(h==='search')return{v:'search'};if(h==='map')return{v:'map'};if(h==='trash')return{v:'trash'};if(h==='calendar')return{v:'cal'};if(h==='help')return{v:'help'};if(h==='myturn')return{v:'myturn'};if(h.startsWith('c-'))return{v:'cat',id:h.slice(2)};if(h.startsWith('p-'))return{v:'page',id:h.slice(2)};return{v:'home'}}
+/* 237: a sketch of the page while it loads */
+var scrMem={y:{},stack:[],back:''};
+addEventListener('scroll',()=>{clearTimeout(scrMem.t);scrMem.t=setTimeout(()=>{if(render.last===location.hash)scrMem.y[location.hash]=scrollY},120)},{passive:true});
+/* going back (to the page before) restores where it was; going somewhere new starts at the top */
+addEventListener('hashchange',e=>{const h=location.hash;const st=scrMem.stack;const old=e&&e.oldURL?(e.oldURL.split('#')[1]!==undefined?'#'+e.oldURL.split('#')[1]:''):'';if(old&&render.last===old)scrMem.y[old]=scrMem.y[old]||0;
+ if(st.length>=2&&st[st.length-2]===h){st.pop();scrMem.back=h}else{st.push(h);if(st.length>40)st.shift();scrMem.back=''}},true);
+function skelHtml(){return `<div class="skel sk-in" aria-busy="true" aria-label="Loading"><div class="wrap"><i class="sk sk-c"></i><i class="sk sk-h"></i><i class="sk sk-s"></i></div><div class="wrap sk-g"><i class="sk sk-card"></i><i class="sk sk-card"></i><i class="sk sk-card"></i><i class="sk sk-card"></i></div></div>`}
 function render(){
  document.documentElement.lang=lang;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
@@ -1311,7 +1330,7 @@ function render(){
  const keepMap=r.v==='map'&&render.last===location.hash&&mapObj&&$('#map')&&mapObj.getContainer()===$('#map')?$('#map'):null;if(keepMap)keepMap.remove();
  const keepT=render.last===location.hash?document.querySelector('#main .tpin[data-done]'):null;if(keepT)keepT.remove();
  const y=scrollY;$('#main').innerHTML=html;tKeepPut(keepT);if(keepMap){const ph=$('#map');if(ph)ph.replaceWith(keepMap)}
- if(render.last===location.hash)scrollTo(0,y);else scrollTo(0,0);render.last=location.hash;
+ if(render.last===location.hash)scrollTo(0,y);else{const back=scrMem.back===location.hash&&scrMem.y[location.hash];if(back){scrollTo(0,back);/* lists can grow after photos and data arrive */setTimeout(()=>{if(location.hash===scrMem.back&&Math.abs(scrollY-back)>40)scrollTo(0,back)},350)}else scrollTo(0,0);scrMem.back=''}render.last=location.hash;
  const pw=$('#pw');if(pw&&!pw.dataset.f){pw.focus()}
  if(r.v==='msgs'&&db)fillMsgs(true);
  if(pcOpen&&dlg.open)refreshPc();
@@ -3349,7 +3368,7 @@ function tappPlan(pid){const p=pages.get(pid);const m=p&&pageMeta(p)||{};const a
  const st=apps.get(m.app+'_state')||{};
  return a.days.map((d,k)=>{const n=d.d||k+1;const sv=st.days&&st.days[n];const steps=sv&&Array.isArray(sv.steps)?sv.steps.map(x=>({time:x.time||'',name:x.name||'',note:x.note||''})):d.steps||[];return {n,title:d.title||'',short:d.short||'',sleep:d.sleep||'',steps,custom:!!sv}})}
 function viewTripApp(p,m,hx){appsSub();const a=apps.get(m.app||'');
- if(p.type==='tripplan'){if(!m.app){m={...m,app:'pg_'+p.id};if(canWrite&&!p.private&&!travFix.busy){travFix.busy=1;savePage(p.id,{meta:{...(pageMeta(p)||{}),app:m.app}}).catch(e=>console.warn(e)).finally(()=>{travFix.busy=0})}}if(!(a&&a.html)){const st=tStickHtml(p,m,hx);requestAnimationFrame(tPost);return st?st+tTabsHtml()+tPanelHtml(p,m.app):`<section class="wrap sec"><p class="note">${esc(t('lookingUp'))}</p></section>`}}
+ if(p.type==='tripplan'){if(!m.app){m={...m,app:'pg_'+p.id};if(canWrite&&!p.private&&!travFix.busy){travFix.busy=1;savePage(p.id,{meta:{...(pageMeta(p)||{}),app:m.app}}).catch(e=>console.warn(e)).finally(()=>{travFix.busy=0})}}if(!(a&&a.html)){const st=tStickHtml(p,m,hx);requestAnimationFrame(tPost);return st?st+tTabsHtml()+tPanelHtml(p,m.app):skelHtml()}}
  if(!a)return `<section class="wrap sec">${apps._ok?`<div class="empty" style="text-align:left"><p>${esc(t('appMissing'))}</p>${canWrite?`<label class="btn lemon">${ic('plane',18)}${esc(t('appImport'))}<input type="file" accept=".json,application/json" class="sr" data-appimport="${esc(p.cat)}"></label>`:''}</div>`:`<p class="note">${esc(t('lookingUp'))}</p>`}</section>`;
  const st=tStickHtml(p,m,hx);const gv=tTab==='food'||tTab==='night';requestAnimationFrame(tPost);
  const fr=`<section class="tapp${st&&!gv?' off':''}"><iframe id="tapp-frame" data-key="${esc(tappKey(p))}" data-app="${esc(m.app)}" title="${esc(ptitle(p))}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="no-referrer" srcdoc="${esc(tappDoc(a,tFrame(p,m)))}" onload="tappLoaded(this)"></iframe><p class="note wrap" style="padding-top:8px">${esc(t('appNote'))}</p></section>`;
