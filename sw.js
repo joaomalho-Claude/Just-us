@@ -1,11 +1,34 @@
-// Just us: minimal service worker so the site can be installed as an app.
-// It caches nothing, so the installed app always loads the latest version of the site.
+// Just us: service worker.
+// Pages and the site's own files: network first (always the latest version), with the last copy as a fallback when there is no connection.
+// Versioned libraries from the CDN: cache first. Private photos: the last copy is kept by path (without the signed token) for offline use.
+const SHELL = 'jl-shell-v2', LIBS = 'jl-libs-v1', PICS = 'jl-pics-v1';
 self.addEventListener('install', () => self.skipWaiting());
-self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
+self.addEventListener('activate', e => e.waitUntil((async () => {
+  for (const k of await caches.keys()) if (k.startsWith('jl-') && ![SHELL, LIBS, PICS, 'jl-docs-v1'].includes(k)) await caches.delete(k);
+  await self.clients.claim();
+})()));
+const offlinePage = () => new Response(
+  '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;background:#183c38;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><p>Sem internet / No connection<br><br>♥</p>',
+  { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
+const picKey = url => { const u = new URL(url); return u.origin + u.pathname; };
 self.addEventListener('fetch', e => {
-  if (e.request.mode === 'navigate') {
-    e.respondWith(fetch(e.request, { cache: 'no-cache' }).catch(() => new Response(
-      '<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><body style="font-family:sans-serif;background:#183c38;color:#fff;display:grid;place-items:center;height:100vh;margin:0;text-align:center"><p>Sem internet / No connection<br><br>♥</p>',
-      { headers: { 'Content-Type': 'text/html; charset=utf-8' } })));
+  const r = e.request; if (r.method !== 'GET') return;
+  const u = new URL(r.url);
+  if (r.mode === 'navigate' || (u.origin === location.origin)) {
+    e.respondWith((async () => {
+      try { const res = await fetch(r, { cache: 'no-cache' }); if (res && res.ok) { const c = await caches.open(SHELL); c.put(r.mode === 'navigate' ? new Request(u.origin + u.pathname) : r, res.clone()); } return res; }
+      catch (err) { const c = await caches.open(SHELL); return (await c.match(r.mode === 'navigate' ? new Request(u.origin + u.pathname) : r, { ignoreSearch: true })) || (r.mode === 'navigate' ? (await c.match(new Request(location.origin + location.pathname.replace(/sw\.js$/, ''))) || offlinePage()) : Response.error()); }
+    })());
+    return;
+  }
+  if (u.hostname === 'cdn.jsdelivr.net' && /@\d/.test(u.pathname)) {
+    e.respondWith((async () => { const c = await caches.open(LIBS); const hit = await c.match(r); if (hit) return hit; const res = await fetch(r); if (res && (res.ok || res.type === 'opaque')) c.put(r, res.clone()); return res; })());
+    return;
+  }
+  if (/\.supabase\.co$/.test(u.hostname) && u.pathname.includes('/storage/v1/object/sign/photos/') && !u.pathname.includes('/photos/docs/')) {
+    e.respondWith((async () => { const c = await caches.open(PICS); const key = picKey(r.url);
+      if (u.searchParams.has('jloff')) { const hit = await c.match(key); if (hit) return hit; }
+      try { const res = await fetch(r); if (res && (res.ok || res.type === 'opaque')) c.put(key, res.clone()); return res; }
+      catch (err) { return (await c.match(key)) || Response.error(); } })());
   }
 });
