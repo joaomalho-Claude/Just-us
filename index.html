@@ -822,6 +822,27 @@ a.cm-row,a.cm-row:hover{text-decoration:none;color:inherit}
 body.noidot .idot:not(.big){display:none!important}
 /* 213: tickets, documents, expenses and map are tabs; no second button for them in the trip bar */
 .tstick .tg-doc,.tstick .tx-btn,.tstick [data-act=tMap],.tstick .tg-ib[data-act=xpOpen]{display:none!important}
+/* 232: one visual system for the whole site.
+   Headers: neutral background, the category colour only on the icon and the bottom line.
+   Cards: one surface, border, radius and shadow. One green for what is selected and for actions;
+   yellow only for the "+". Section titles in the same serif. A short fade when the page changes. */
+:root{--card2:light-dark(#fffdf8,#221e18)}
+html{background:var(--bg)}
+.ph.cc{background:var(--bg);border-bottom:1px solid var(--line);box-shadow:inset 0 -3px 0 var(--ccT,var(--teal2))}
+.ph .crumbs{font-size:13px}
+.ph .ph-row p{color:var(--mute)}
+#main article.item,#main .rank,#main .today,#main .mt-r,#main article.bk,#main .how-c,#main .xg,#main .help-i,#main .mt-soon .nsoon{background:var(--card2);border:1px solid var(--line);border-radius:var(--rc);box-shadow:var(--shc)}
+#main .rank .rank{box-shadow:none}
+#main a.pg,#main .tcard:not(.tnew){background:var(--card2);box-shadow:var(--shc)}
+#main .mt-g h2,#main .sec-h h2,#main .xp-h,#main .help-g>h2,#main .today h2{font-family:"Young Serif",Georgia,serif;font-weight:400;letter-spacing:0}
+#main .sec-h h2,#main .mt-g h2,#main .help-g>h2{font-size:24px}
+.pills button[aria-pressed=true],.ttabs [role=tab][aria-selected=true],.tgrp button[aria-selected=true],.tgrp button[aria-pressed=true]{background:var(--teal2);color:#fff;border-color:transparent}
+#main .btn.lemon,dialog .btn.lemon{background:var(--teal2);color:#fff}
+.tgrp button[aria-selected=true] svg,.tgrp button[aria-pressed=true] svg{color:#fff}
+#main .pill.on,.pill.on,.seg button[aria-pressed=true]{background:var(--teal2);color:#fff;border-color:transparent}
+#main.pg-in>*{animation:pgIn .24s ease-out both}
+@keyframes pgIn{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){#main.pg-in>*{animation:none}}
 </style>
 </head>
 <body>
@@ -3548,6 +3569,7 @@ function renderBell(){if(!nOpen&&dlgPushed&&!dlg.open)setTimeout(()=>{if(!nOpen&
  pn.innerHTML=`<div class="nhead"><h2>${esc(t('notifs'))}</h2>${n?`<button type="button" class="btn ghost sm" data-act="nAllRead">${ic('tick',14)}${esc(t('nAllRead'))}</button>`:''}<button type="button" class="icon-btn sm" data-act="nCfg" aria-label="${esc(t('ncfgT'))}" title="${esc(t('ncfgT'))}">${ic('sliders',16)}</button></div>
  ${mtN?`<a href="#myturn" class="nmt${snU.length?' new':''}" data-nmt="${esc(snU.map(nKey).join('\n'))}"><span class="ni">${ic('star',16)}</span><span><b>${esc(t('mtBtn',{n:mtN}))}</b><small>${esc(sn.length?t(sn.length===1?'nMtSub1':'nMtSubN',{n:sn.length}):t('nMtSub0'))}</small></span><span class="mt-go">›</span></a>`:''}${days.map(g=>`<div class="nday">${esc(dayL(g.k))}</div>${grp(g.l)}`).join('')}${!mtN&&!rest.length?`<p class="note" style="padding:0 10px 10px">${esc(t('noNotifs'))}</p>`:''}${mu.length?`<p class="note nmuted">${esc(t('nMutedN',{n:mu.map(x=>t('nty_'+x)).join(', ')}))}</p>`:''}`}
 document.addEventListener('click',e=>{const a=e.target.closest&&e.target.closest('[data-nmt]');if(!a)return;const ks=a.dataset.nmt.split('\n').filter(Boolean);if(ks.length){ks.forEach(k=>nRead.add(k));nSave()}},true);
+addEventListener('hashchange',()=>{const m=document.getElementById('main');if(!m)return;m.classList.remove('pg-in');void m.offsetWidth;m.classList.add('pg-in');clearTimeout(m._pgT);m._pgT=setTimeout(()=>m.classList.remove('pg-in'),400)});
 function nCfgOpen(){nOpen=false;renderBell();const mu=nMuted();openDlg(`<form data-form="ncfg">${mh(t('ncfgT'))}<div class="m-b"><p class="note" style="margin:0">${esc(t('ncfgSub'))}</p><div class="hcfg">${NTYPES.map(k=>`<label class="ncfg-r"><input type="checkbox" name="on_${k}" ${mu.includes(k)?'':'checked'}><span>${ic(NTI[k],18)}</span><span><b>${esc(t('nty_'+k))}</b><small class="note">${esc(t('nty_'+k+'_s'))}</small></span></label>`).join('')}</div></div><div class="m-f"><span class="sp"></span><button class="btn" type="submit">${esc(t('save'))}</button></div></form>`)}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act=nAllRead],[data-act=nCfg],#bellCfgBtn');if(b){e.preventDefault();e.stopImmediatePropagation();
   if(b.id==='bellCfgBtn'){umToggle(false);nCfgOpen();return}if(b.dataset.act==='nCfg'){nCfgOpen();return}
