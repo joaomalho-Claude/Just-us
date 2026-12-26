@@ -1,4 +1,4 @@
-// Just us: service worker (v3).
+// Just us: service worker (v4).
 // Pages and the site's own files: network first (always the latest version), with the last copy as a fallback when there is no connection.
 // Versioned libraries from the CDN: cache first. Private photos: the last copy is kept by path (without the signed token) for offline use.
 const SHELL = 'jl-shell-v2', LIBS = 'jl-libs-v1', PICS = 'jl-pics-v1';
@@ -28,6 +28,13 @@ self.addEventListener('fetch', e => {
   }
   if (u.hostname === 'cdn.jsdelivr.net' && /@\d/.test(u.pathname)) {
     e.respondWith((async () => { const c = await caches.open(LIBS); const hit = await c.match(r); if (hit) return hit; const res = await fetch(r); if (res && (res.ok || res.type === 'opaque')) c.put(r, res.clone()); return res; })());
+    return;
+  }
+  // 215: photos from other sites (the trip guide, Wikimedia): network first, the last good copy when there is no connection
+  if (u.origin !== location.origin && !/\.supabase\.co$/.test(u.hostname) && (r.destination === 'image' || /\.(jpe?g|png|webp|gif)$/i.test(u.pathname) || u.pathname.includes('/Special:FilePath/'))) {
+    e.respondWith((async () => { const c = await caches.open(PICS);
+      try { const res = await fetch(r); if (res && res.ok && res.type !== 'opaque') c.put(r.url, res.clone()); return res; }
+      catch (err) { return (await c.match(r.url)) || Response.error(); } })());
     return;
   }
   if (/\.supabase\.co$/.test(u.hostname) && u.pathname.includes('/storage/v1/object/sign/photos/') && !u.pathname.includes('/photos/docs/')) {
