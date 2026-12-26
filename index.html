@@ -925,7 +925,7 @@ async function savePage(id,fields){const old=pages.get(id)||{};const d={cat:old.
 /* ---------- rendering ---------- */
 let raf=0;function schedule(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;if(catDrag&&catDrag.on){catDrag.pending=1;return}render()})}
 setTimeout(()=>{const r0=render;render=function(){const x=r0.apply(this,arguments);try{decorEmpty()}catch(e){}try{hcatsMount()}catch(e){console.warn('cats',e)}return x}},0);
-function route(){const h=location.hash.slice(1);if(h==='messages')return{v:'msgs'};if(h==='memories')return{v:'mems'};if(h==='search')return{v:'search'};if(h==='map')return{v:'map'};if(h==='trash')return{v:'trash'};if(h==='calendar')return{v:'cal'};if(h.startsWith('c-'))return{v:'cat',id:h.slice(2)};if(h.startsWith('p-'))return{v:'page',id:h.slice(2)};return{v:'home'}}
+function route(){const h=location.hash.slice(1);if(h.startsWith('c-')&&cats.size&&!cats.get(h.slice(2))){const tc=cats.get('trips')||[...cats.values()].find(c=>c.kind==='trips');let m={};try{m=JSON.parse(localStorage.getItem('jl-trav146')||'{}')}catch(e){}if(tc&&(Array.isArray(m.from)&&m.from.includes(h.slice(2))||migFlags.mig146))return{v:'cat',id:tc.id}}if(h==='messages')return{v:'msgs'};if(h==='memories')return{v:'mems'};if(h==='search')return{v:'search'};if(h==='map')return{v:'map'};if(h==='trash')return{v:'trash'};if(h==='calendar')return{v:'cal'};if(h.startsWith('c-'))return{v:'cat',id:h.slice(2)};if(h.startsWith('p-'))return{v:'page',id:h.slice(2)};return{v:'home'}}
 function render(){
  document.documentElement.lang=lang;
  document.querySelectorAll('[data-t]').forEach(e=>e.textContent=t(e.dataset.t));
@@ -2310,8 +2310,17 @@ async function bkEnsure(){if(!canWrite||!db)return false;try{
  if(!pages.get(BK_PG))await db.doc('pages/'+BK_PG).set(clean({cat:BK_CAT,type:'booked',title:{en:'Booked events',pt:'Eventos marcados',it:'Eventi prenotati'},desc:'',order:1,by:me||'',at:Date.now(),private:false,meta:{}}));return true}catch(e){console.warn('booked',e);return false}}
 /* an agreed date in Date ideas or Trips to do is copied here once; deleting the copy doesn't bring it back */
 async function travFix(){for(const p of [...pages.values()]){if(p.private||!['notes','trip'].includes(p.type)||!isTravCat(cats.get(p.cat))||p.id.startsWith('bk_'))continue;if(itemsOf(p.id).length)continue;const m={...(pageMeta(p)||{})};m.app=m.app||'pg_'+p.id;await savePage(p.id,{type:'tripplan',meta:m})}}
+/* 146: one travel category. Pages move first; the empty category goes to the trash (it can be restored there) */
+async function travMerge(){if(migFlags.mig146)return;const tgt=cats.get('trips')||[...cats.values()].find(c=>c.kind==='trips');if(!tgt)return;
+ const others=[...cats.values()].filter(c=>c.id!==tgt.id&&isTravCat(c));const from=[];
+ for(const o of others){const ps=[...pages.values()].filter(p=>p.cat===o.id);const moved=[];
+  for(const p of ps){await savePage(p.id,{cat:tgt.id});moved.push(p.id);pages.set(p.id,{...pages.get(p.id),cat:tgt.id})}
+  if([...pages.values()].some(p=>p.cat===o.id))continue; /* something didn't move: keep the category */
+  await toTrash('cat',[['cats',o]],{moved});from.push(o.id)}
+ if(others.length&&(tgt.order||0)>Math.min(...others.map(o=>o.order||0))){const {id:_i,...rt}=tgt;await db.doc('cats/'+tgt.id).set(clean({...rt,order:Math.min(...others.map(o=>o.order||0))}))}
+ await db.doc('settings/mig146').set({at:Date.now(),by:me||'',from,to:tgt.id});migFlags.mig146=1;try{localStorage.setItem('jl-trav146',JSON.stringify({from,to:tgt.id}))}catch(e){}}
 async function bkSync(){if(bkBusy||!canWrite||!db||!settingsLoaded||!cats.size||!pages.size)return;bkBusy=true;
- try{try{await travFix()}catch(e){console.warn('travFix',e)}if(!migFlags.mig135&&migFlags.mig70!==undefined){const tc=travCat();if(tc&&tc.id!==BK_CAT){for(const p of [...pages.values()]){const m=pageMeta(p)||{};if(p.cat===BK_CAT&&p.id.startsWith('bk_')&&m.orig==='travel')await savePage(p.id,{cat:tc.id})}}await db.doc('settings/mig135').set({at:Date.now(),by:me||''});migFlags.mig135=1}
+ try{try{await travMerge()}catch(e){console.warn('travMerge',e)}try{await travFix()}catch(e){console.warn('travFix',e)}if(!migFlags.mig135&&migFlags.mig70!==undefined){const tc=travCat();if(tc&&tc.id!==BK_CAT){for(const p of [...pages.values()]){const m=pageMeta(p)||{};if(p.cat===BK_CAT&&p.id.startsWith('bk_')&&m.orig==='travel')await savePage(p.id,{cat:tc.id})}}await db.doc('settings/mig135').set({at:Date.now(),by:me||''});migFlags.mig135=1}
   if(!migFlags.mig70){if(await bkEnsure()){await db.doc('settings/mig70').set({at:Date.now(),by:me||''});migFlags.mig70=1}else return}
   const add={};
   for(const i of items.values()){const p=pages.get(i.page);if(!p||p.private||(p.type!=='dates'&&p.type!=='plans'))continue;const raw=i.data||{};if(!agreed(raw)||bkDone[i.id])continue;
