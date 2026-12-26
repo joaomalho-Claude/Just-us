@@ -442,6 +442,18 @@ dialog.pcard{width:min(980px,calc(100vw - 12px));background:transparent;box-shad
 .bk-x{margin:2px 0 0;font-size:.85rem;color:var(--mute);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .bk-src{font-size:.8rem;font-weight:600;display:inline-flex;gap:4px;align-items:center;margin-top:auto}
 .bks .add-card{min-height:110px}
+
+.tgreen .tg-back,.tgreen .tg-tools,.tgreen .tg-rs{display:none}
+@media(max-width:760px){
+ section.ph.cc:has(+ .tstick){display:none}
+ .tgreen .wrap{justify-content:flex-start;gap:8px;padding-top:6px;padding-bottom:6px}
+ .tgreen h1{flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+ .tgreen .tg-back{display:inline-flex;align-items:center;gap:2px;flex:none;font-weight:700;font-size:.85rem;color:var(--ink);text-decoration:none;padding:4px 9px 4px 6px;border-radius:99px;background:color-mix(in srgb,var(--ink) 8%,transparent);max-width:27vw}
+ .tgreen .tg-back span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;opacity:1;font-size:.85rem}
+ .tgreen .tg-r{display:none}.tgreen .tg-rs{display:inline;flex:none;font-size:.85rem}
+ .tgreen .tg-tools{display:inline-flex;gap:4px;flex:none;opacity:1}
+ .tgreen .tg-ib{display:grid;place-items:center;width:30px;height:30px;border-radius:99px;border:0;background:color-mix(in srgb,var(--ink) 8%,transparent);color:var(--ink);cursor:pointer}
+}
 </style>
 </head>
 <body>
@@ -738,7 +750,7 @@ function viewPage(p){
  ${unlocked&&(m.tagline||pdesc(p))?`<p>${esc(nm(m.tagline)||pdesc(p))}</p>`:''}</div>
  <div class="tools" style="margin:0">${unlocked&&hasDates(p)?`<a class="btn ghost" href="#calendar">${ic('cal',18)}${esc(t('calendar'))}</a>`:''}${unlocked&&okUrl(m.link)?`<a class="btn ghost" href="${esc(m.link)}" target="_blank" rel="noopener">${ic('ext',18)}${esc(t('openSite'))}</a>`:''}${canWrite&&unlocked?`<button class="icon-btn" data-act="editPage" data-id="${esc(p.id)}" aria-label="${esc(t('editPage'))}">${ic('edit')}</button>`:''}</div></div></div></section>`;
  if(!unlocked)return head+lockWall(p);
- if(isApp)return `<section class="ph cc" style="padding:10px 0;--cc:${esc(catCol(c))}"><div class="wrap"><div class="ph-row" style="align-items:center">${crumbs([{t:c?nm(c.name):'',h:c?'#c-'+c.id:''},{t:ptitle(p)}])}<div class="tools" style="margin:0"><a class="btn ghost sm" href="#calendar">${ic('cal',16)}${esc(t('calendar'))}</a>${canWrite?`<button class="icon-btn" data-act="editPage" data-id="${esc(p.id)}" aria-label="${esc(t('editPage'))}">${ic('edit')}</button>`:''}</div></div></div></section>`+viewTripApp(p,m);
+ if(isApp)return `<section class="ph cc" style="padding:10px 0;--cc:${esc(catCol(c))}"><div class="wrap"><div class="ph-row" style="align-items:center">${crumbs([{t:c?nm(c.name):'',h:c?'#c-'+c.id:''},{t:ptitle(p)}])}<div class="tools" style="margin:0"><a class="btn ghost sm" href="#calendar">${ic('cal',16)}${esc(t('calendar'))}</a>${canWrite?`<button class="icon-btn" data-act="editPage" data-id="${esc(p.id)}" aria-label="${esc(t('editPage'))}">${ic('edit')}</button>`:''}</div></div></div></section>`+viewTripApp(p,m,{back:c?`<a class="tg-back" href="#c-${esc(c.id)}" title="${esc(nm(c.name))}">‹ <span>${esc(nm(c.name))}</span></a>`:'',tools:`<a class="tg-ib" href="#calendar" aria-label="${esc(t('calendar'))}">${ic('cal',16)}</a>${canWrite?`<button class="tg-ib" data-act="editPage" data-id="${esc(p.id)}" aria-label="${esc(t('editPage'))}">${ic('edit',16)}</button>`:''}`});
  let body='';
  if(isTrip)body=viewTrip(p);else if(p.type==='gallery')body=viewGallery(p);else if(p.type==='link')body=viewLink(p,m);else body=viewList(p);
  return head+`<section class="wrap sec" style="padding-top:8px">${body}</section>`}
@@ -1478,12 +1490,12 @@ function tRange(p){const ds=tDates(p);if(!ds.length)return '';const a=parseD(ds[
 function tItemHtml(app,k,x,lim){const o=x.o;const kd=tKind(o);const lk=tLkWho(tLk(app,k,x.id));const late=lim?(kd==='itin'?tLate(app,{...o,id:x.id},lim):tAfter(o.time,lim)?1:0):0;
  return `<div class="tsi k-${kd}${lk.length?' lk':''}"><button type="button" class="tso" data-topt="${esc(x.id)}" data-from="${esc(k)}">${ic(TKI[kd],12)}${o.time&&kd!=='itin'?`<time>${esc(tHm(o.time))}</time>`:''}<span class="tsn">${esc(o.short||o.title||'…')}</span>${late?`<i class="tlate" title="${esc(t('tAfter',{t:tHm(lim)}))}">${ic('warn',11)}${kd==='itin'?' '+late:''}</i>`:''}${lk.map(w=>`<i class="tlk p-${w}" title="${esc(t('tLockedBy',{n:WHO[w]}))}">${ic('lock',10)}</i>`).join('')}</button>${canWrite&&!lk.length?`<button type="button" class="tsx" data-act="tUnslot" data-app="${esc(app)}" data-v="${esc(k)}" data-id="${esc(x.id)}" aria-label="${esc(t('tRemove'))}">×</button>`:''}</div>`}
 /* the green bar and the day boxes: they stay at the top while the page scrolls */
-function tStickHtml(p,m){const app=m.app;const sd=tSlotsDoc(app);
+function tStickHtml(p,m,hx){hx=hx||{};const app=m.app;const sd=tSlotsDoc(app);
  if(!sd){if(canWrite&&apps._ok)setTimeout(()=>tSeed(p),0);return ''}
  const dates=tDates(p);const last=dates[dates.length-1];const S=sd.slots||{};const rng=tRange(p);
  const slots=dates.map(k=>{const L=tSort(tL(S[k]));const lim=k===last&&sd.last?sd.last:'';
   return `<div class="tslot${L.length?' on':''}" data-tslot="${esc(k)}"><span class="tsd">${esc(tDay(k))}${lim?` · ${esc(t('tUntil',{t:tHm(lim)}))}`:''}${L.length>1?`<b>${L.length}</b>`:''}</span>${L.map(x=>tItemHtml(app,k,x,lim)).join('')}<span class="tse">${esc(canWrite?(L.length>=TMAX?t('tFull'):t('tDrop')):(L.length?'':'—'))}</span></div>`}).join('');
- return `<div class="tstick"><div class="tgreen"><div class="wrap"><h1>${esc(ptitle(p))}</h1>${rng?`<span>${esc(rng)}</span>`:''}</div></div><section class="topt"><div class="wrap"><div class="topt-h"><h2>${esc(t('tItin'))}</h2>${canWrite?`<small>${esc(t('tHint'))}</small><button type="button" class="btn sm tnewb" data-act="tNewAsk" data-app="${esc(app)}">${ic('plus',15)}${esc(t('tNew'))}</button>`:''}</div><div class="tslots" style="--n:${dates.length}">${slots}</div></div></section></div>`}
+ return `<div class="tstick"><div class="tgreen"><div class="wrap">${hx.back||''}<h1>${esc(ptitle(p))}</h1>${rng?`<span class="tg-r">${esc(rng)}</span><span class="tg-rs">${esc((()=>{const a=dates[0],b=last,dd=x=>fmtD(x,{day:'numeric'}),mm=x=>fmtD(x,{month:'short'}).replace('.','');return a===b?dd(a)+' '+mm(a):mm(a)===mm(b)?dd(a)+'–'+dd(b)+' '+mm(a):dd(a)+' '+mm(a)+' – '+dd(b)+' '+mm(b)})())}</span>`:''}${hx.tools?`<span class="tg-tools">${hx.tools}</span>`:''}</div></div><section class="topt"><div class="wrap"><div class="topt-h"><h2>${esc(t('tItin'))}</h2>${canWrite?`<small>${esc(t('tHint'))}</small><button type="button" class="btn sm tnewb" data-act="tNewAsk" data-app="${esc(app)}">${ic('plus',15)}${esc(t('tNew'))}</button>`:''}</div><div class="tslots" style="--n:${dates.length}">${slots}</div></div></section></div>`}
 function tWhenTxt(o){const ds=Array.isArray(o.dates)?o.dates:[];return [ds.length?ds.map(d=>tDay(d)).join(', '):'',o.time?tHm(o.time):'',o.hours||''].filter(Boolean).join(' · ')}
 function tCard(app,o){const ds=tSlotsOf(app,o.id);const k=tKind(o);const sub=k==='itin'?(o.title&&o.title!==o.short?o.title:o.sub||''):[o.ttype,o.venue||o.address].filter(Boolean).join(' · ');const when=k==='itin'?'':tWhenTxt(o);
  return `<button type="button" class="tcard k-${k}${ds.length?' placed':''}" data-topt="${esc(o.id)}"><b>${esc(o.short||o.title||'…')}</b>${sub?`<small>${esc(sub)}</small>`:''}${when?`<small class="tcw">${ic('clock',11)} ${esc(when)}</small>`:''}<span class="tbadge">${ds.length?ic('cal',12)+' '+ds.map(d=>esc(tDay(d))).join(', '):esc(t('tUnplaced'))}</span></button>`}
@@ -1635,10 +1647,10 @@ function tappPlan(pid){const p=pages.get(pid);const m=p&&pageMeta(p)||{};const a
  if(sd){const S=sd.slots||{};return tDates(p).map((k,i)=>{const pid2=tDayPlan(S,k);const o=apps.get(pid2);if(!o)return null;const e=tEff(m.app,{...o,id:pid2});return {n:i+1,title:o.title||'',short:o.short||'',sleep:o.sleep||'',steps:e.steps,custom:e.custom}})}
  const st=apps.get(m.app+'_state')||{};
  return a.days.map((d,k)=>{const n=d.d||k+1;const sv=st.days&&st.days[n];const steps=sv&&Array.isArray(sv.steps)?sv.steps.map(x=>({time:x.time||'',name:x.name||'',note:x.note||''})):d.steps||[];return {n,title:d.title||'',short:d.short||'',sleep:d.sleep||'',steps,custom:!!sv}})}
-function viewTripApp(p,m){appsSub();const a=apps.get(m.app||'');
- if(p.type==='tripplan'){if(!m.app)return `<section class="wrap sec"><p class="note">${esc(t('lookingUp'))}</p></section>`;const st=tStickHtml(p,m);requestAnimationFrame(tPost);return st?st+tTabsHtml()+tPanelHtml(p,m.app):`<section class="wrap sec"><p class="note">${esc(t('lookingUp'))}</p></section>`}
+function viewTripApp(p,m,hx){appsSub();const a=apps.get(m.app||'');
+ if(p.type==='tripplan'){if(!m.app)return `<section class="wrap sec"><p class="note">${esc(t('lookingUp'))}</p></section>`;const st=tStickHtml(p,m,hx);requestAnimationFrame(tPost);return st?st+tTabsHtml()+tPanelHtml(p,m.app):`<section class="wrap sec"><p class="note">${esc(t('lookingUp'))}</p></section>`}
  if(!a)return `<section class="wrap sec">${apps._ok?`<div class="empty" style="text-align:left"><p>${esc(t('appMissing'))}</p>${canWrite?`<label class="btn lemon">${ic('plane',18)}${esc(t('appImport'))}<input type="file" accept=".json,application/json" class="sr" data-appimport="${esc(p.cat)}"></label>`:''}</div>`:`<p class="note">${esc(t('lookingUp'))}</p>`}</section>`;
- const st=tStickHtml(p,m);const gv=tTab==='food'||tTab==='night';requestAnimationFrame(tPost);
+ const st=tStickHtml(p,m,hx);const gv=tTab==='food'||tTab==='night';requestAnimationFrame(tPost);
  const fr=`<section class="tapp${st&&!gv?' off':''}"><iframe id="tapp-frame" data-key="${esc(tappKey(p))}" data-app="${esc(m.app)}" title="${esc(ptitle(p))}" sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox allow-forms" referrerpolicy="no-referrer" srcdoc="${esc(tappDoc(a,tFrame(p,m)))}" onload="tappLoaded(this)"></iframe><p class="note wrap" style="padding-top:8px">${esc(t('appNote'))}</p></section>`;
  if(!st)return fr;
  return st+tTabsHtml()+tPanelHtml(p,m.app)+fr}
