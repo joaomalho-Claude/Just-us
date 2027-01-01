@@ -1149,7 +1149,7 @@ body.selmode .items .item:has(>.poster)>.foot :is(.check,.cmenu-b){display:none}
 @media(max-width:720px){.md-g .item:has(>.poster)>.foot .check{left:10px}.md-g .item:has(>.poster)>.foot .cmenu-b{right:8px}.md-g .r1-m{top:56px}}
 .tp-seg button,.sq-s .pills button{display:inline-flex;align-items:center;gap:6px}#main .tcard.placed{opacity:1}
 [data-theme=dark] .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.92) contrast(.88) saturate(.55)}[data-theme=dark] .leaflet-container{background:#1b2422}
-[data-theme=dark] .leaflet-control-attribution{background:rgba(20,28,26,.8);color:#cfd6d2}[data-theme=dark] .leaflet-control-attribution a{color:#9fd3da}
+html[data-theme=dark] .leaflet-container .leaflet-control-attribution{background:rgba(20,28,26,.8);color:#cfd6d2}html[data-theme=dark] .leaflet-container .leaflet-control-attribution a{color:#9fd3da}
 .agd small{white-space:nowrap}
 /* 337 */
 .ph .wrap:not(:has(>.crumbs)){padding-top:14px}.ph:not(:has(.crumbs)):has(.ph-more) .cch{padding-right:52px}
@@ -1167,7 +1167,10 @@ body.selmode .items .item:has(>.poster)>.foot :is(.check,.cmenu-b){display:none}
 .pp-r.past>b,.pp-r.past .pp-ts{opacity:.6}
 :where(.check,.tx-ck){position:relative}.check:after,.tx-ck:after{content:'';position:absolute;inset:-9px}
 @media(max-width:640px),(pointer:coarse){.tp-o{padding:7px 2px}.bub .trn,.bub .rbtn{padding:9px 8px;margin:-9px -4px -9px 2px;min-width:32px}.dt-add{min-height:38px}.tsi .tso{min-height:30px;box-sizing:border-box}
-#npanel .nhead{flex-wrap:wrap;row-gap:0}#npanel .nhead h2{flex:1 1 auto}#npanel .nhead .btn{white-space:nowrap;font-size:13px;padding-inline:10px}}
+}
+/* title, mark all and filter stay on one line in any width and language */
+#npanel .nhead{flex-wrap:nowrap;gap:8px}#npanel .nhead h2{flex:1 0 auto;white-space:nowrap;margin-inline:6px 0}#npanel .nhead .icon-btn{flex:none}#npanel .nhead .btn{flex:0 1 auto;min-width:0;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:13px;padding-inline:10px}#npanel .nhead .btn svg{display:none}
+input{text-overflow:ellipsis}input::placeholder{text-overflow:ellipsis}
 @media(max-width:720px){.pc .pc-top{padding-right:42px}}
 /* 333 335 340 */
 dialog.tnd{border-radius:22px;width:min(420px,calc(100vw - 24px));margin:auto}.tnd .m-b{padding:20px;display:grid;gap:12px}.tnd h2{font-size:21px}.tnd p{margin:0}.tnd-b{display:grid;gap:8px}.tnd-b .btn{justify-content:center}
@@ -2847,10 +2850,12 @@ const txEv=(x,end)=>{const m=pageMeta(pages.get(x.page))||{};return x.day||(end&
 function txDue(x){if(x.by4||x.done)return x.by4||'';const e=txEv(x);const n=txDaysTo(e);if(n===null||n<0)return '';if(n<3)return e;const d=parseD(e);d.setDate(d.getDate()-3);return ymd(d)}
 const txDaysTo=d=>{const x=parseD(d);if(!x)return null;const n=new Date();n.setHours(0,0,0,0);return Math.round((x-n)/864e5)};
 const TMC=['#e8505b','#2f8f9d','#c98a00','#7b5bd0','#1f7a4d','#d9480f','#1864ab','#a61e4d','#5c940d','#495057'];let tmDay='';
+/* stops of a day in the order of the clock, as in the plan: two options on the same day get mixed by time; a stop with no time stays after the one before it */
+function tByTime(L){let g,last=null;return L.map((x,n)=>{if(x.g!==g){g=x.g;last=null}const m=tMin(x.time||x.tm);if(m!==null)last=m;return {x,n,m:last}}).sort((a,b)=>(a.m===null?9999:a.m)-(b.m===null?9999:b.m)||a.n-b.n).map(y=>y.x)}
 function tMapStops(pid){const p=pages.get(pid);if(!p)return [];const m=pageMeta(p)||{};const app=m.app||'';const sd=tSlotsDoc(app)||{};const S=sd.slots||{};const z=tZone(app)||m.zone||'';const out=[];
- tDates(p).forEach((d,di)=>{let n=0;for(const {o} of tSort(tL(S[d]))){const k=tKind(o);
-  if(k==='itin'){const st=tEff(app,o).steps.filter(x=>x.name&&!/^(optional|opcional)$/i.test(String(x.time||'')));if(!st.length&&o.short)st.push({name:o.short,time:''});for(const x of st){const pl=stPlace(x.name);if(!pl)continue;n++;out.push({d,di,n,name:x.name,time:x.time||'',opt:o.short||o.title||'',q:pl+(z?', '+z:'')})}}
-  else{const pl=[o.venue,o.address].filter(Boolean).join(', ');n++;out.push({d,di,n,name:o.short||o.title||'',time:o.time||'',opt:t('tk_'+k),q:(pl||o.short||o.title||'')+(z&&!pl.toLowerCase().includes(z.toLowerCase())?', '+z:'')})}}});return out}
+ tDates(p).forEach((d,di)=>{const dl=[];for(const {o,id:g} of tSort(tL(S[d]))){const k=tKind(o);
+  if(k==='itin'){const st=tEff(app,o).steps.filter(x=>x.name&&!/^(optional|opcional)$/i.test(String(x.time||'')));if(!st.length&&o.short)st.push({name:o.short,time:''});for(const x of st){const pl=stPlace(x.name);if(!pl)continue;dl.push({g,d,di,name:x.name,time:x.time||'',opt:o.short||o.title||'',q:pl+(z?', '+z:'')})}}
+  else{const pl=[o.venue,o.address].filter(Boolean).join(', ');dl.push({g,d,di,name:o.short||o.title||'',time:o.time||'',opt:t('tk_'+k),q:(pl||o.short||o.title||'')+(z&&!pl.toLowerCase().includes(z.toLowerCase())?', '+z:'')})}}tByTime(dl).forEach((x,i)=>out.push({...x,n:i+1}))});return out}
 /* 182: how full is each day: stops + distance between them (from the trip map's geocoding) */
 const tKm=(a,b)=>{const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lon-a.lon)*r;const h=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(h))};
 const tGeoAsked={};
@@ -3345,7 +3350,8 @@ function todayHome(){const now=new Date();now.setHours(0,0,0,0);const td=ymd(now
 const txDocs=x=>attAll().filter(d=>d.tix===x.id||(x.opt&&d.lnk===x.opt)).map(d=>d.id);
 function tripHome(){const now=new Date();const td=ymd(now);const p=tripOn(td);if(!p||!['trip','tripapp','tripplan'].includes(p.type))return '';const m=pageMeta(p)||{};const ds=tDates(p);const n=ds.indexOf(td)+1||1;
  const app=m.app||(p.type==='tripplan'?'pg_'+p.id:'');const sd=app?tSlotsDoc(app):null;const opts=sd?tSort(tL((sd.slots||{})[td])):[];const zone=wxPlace(p);
- const stops=[];for(const x of opts){const o=x.o;let st=[];try{st=(tEff(app,{...o,id:x.id}).steps||[])}catch(e){}if(st.length)st.forEach(s=>stops.push({tm:s.time,name:s.name||o.short||o.title||'',opt:o.short||o.title||''}));else stops.push({tm:o.time||'',name:o.place||o.address||o.short||o.title||'',ad:tPlc(app,o)||o.place||'',opt:o.short||o.title||''})}
+ const stops=[];for(const x of opts){const o=x.o;let st=[];try{st=(tEff(app,{...o,id:x.id}).steps||[])}catch(e){}if(st.length)st.forEach(s=>stops.push({g:x.id,tm:s.time,name:s.name||o.short||o.title||'',opt:o.short||o.title||''}));else stops.push({g:x.id,tm:o.time||'',name:o.place||o.address||o.short||o.title||'',ad:tPlc(app,o)||o.place||'',opt:o.short||o.title||''})}
+ stops.splice(0,stops.length,...tByTime(stops));
  const nm2=now.getHours()*60+now.getMinutes();const lst=sd&&td===ds[ds.length-1]?tMin(sd.last||''):null;const nS=stops.length,over=lst!==null&&nm2>lst;if(over)stops.length=0;else if(lst!==null)for(let k=stops.length-1;k>=0;k--){const v=tMin(stops[k].tm);if(v!==null&&v>lst)stops.splice(k,1)}const nx=stops.find(s=>{const v=tMin(s.tm);return v!==null&&v>=nm2-20})||stops.find(s=>tMin(s.tm)===null)||null;
  const w=wxFor(p);const wd=w&&w.days&&w.days[td];const tx=txList(p.id).filter(x=>x.day===td).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
  const dq=nx&&nx.name?(nx.ad||stPlace(nx.name)):'';const dir=dq?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dq+(zone&&!dq.toLowerCase().includes(zone.toLowerCase())?', '+zone:''))}`:'';
