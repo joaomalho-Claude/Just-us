@@ -1841,7 +1841,8 @@ function render(){
  const y=scrollY;const keepMap=r.v==='map'&&render.last===location.hash&&mapObj&&$('#omap')&&mapObj.getContainer()===$('#omap')?$('#omap'):null;if(keepMap)keepMap.remove();
  const keepT=render.last===location.hash?document.querySelector('#main .tpin[data-done]'):null;if(keepT)keepT.remove();
  const lfe=document.activeElement,lff=lfe&&lfe.matches&&lfe.matches('#main .lf-q')&&render.last===location.hash?[lfe.selectionStart,lfe.selectionEnd]:null;
- $('#main').innerHTML=html;tKeepPut(keepT);lfApply();if(lff){const q=document.querySelector('#main .lf-q');if(q){q.focus({preventScroll:true});try{q.setSelectionRange(...lff)}catch(e){}}}if(keepMap){const ph=$('#omap');if(ph)ph.replaceWith(keepMap)}
+ const shK=(()=>{const f=document.querySelector('#main form.shq');if(!f||render.last!==location.hash)return null;const a=document.activeElement,e=[...f.elements].filter(x=>x.name);return {pg:f.dataset.page,v:e.map(x=>[x.name,x.value]),h:f.lines.style.height,f:f.contains(a)&&a.name?[a.name,a.selectionStart,a.selectionEnd]:null}})();
+ $('#main').innerHTML=html;tKeepPut(keepT);lfApply();if(shK){const f=document.querySelector('#main form.shq');if(f&&f.dataset.page===shK.pg){for(const [k,v] of shK.v)f.elements[k].value=v;f.lines.style.height=shK.h;if(shK.f){const q=f.elements[shK.f[0]];q.focus({preventScroll:true});try{q.setSelectionRange(shK.f[1],shK.f[2])}catch(e){}}}}if(lff){const q=document.querySelector('#main .lf-q');if(q){q.focus({preventScroll:true});try{q.setSelectionRange(...lff)}catch(e){}}}if(keepMap){const ph=$('#omap');if(ph)ph.replaceWith(keepMap)}
  if(render.last===location.hash)scrollTo(0,y);else{const back=scrMem.back===location.hash&&scrMem.y[location.hash];if(back){scrollTo(0,back);/* lists can grow after photos and data arrive */setTimeout(()=>{if(location.hash===scrMem.back&&Math.abs(scrollY-back)>40)scrollTo(0,back)},350)}else scrollTo(0,0);scrMem.back=''}render.last=location.hash;
  const pw=$('#pw');if(pw&&!pw.dataset.f){pw.focus()}
  if(r.v==='msgs'&&db){const ta=$('#msgText');if(ta&&ta.value)msgFit(ta);fillMsgs(true)}
@@ -2074,8 +2075,8 @@ document.addEventListener('click',async e=>{const b=e.target.closest('[data-act=
  if(a==='cmTrash'){if(await askDlg(t('delQ'),t('delete'),1)){closeDlg();guard(()=>toTrash('item',[['items',i]]))}return}},true);
 /* 230: select several cards in a list (hold a card, or "Select") and mark them done, move them or send them to the Recycle bin at once */
 let selS=null;const SELA='#main article.item[data-item],#main article.bk[data-sid]',selId=a=>a.dataset.item||a.dataset.sid;
-function selOn(id){const r=route();if(r.v!=='page'&&!(r.v==='cat'&&r.id===BK_CAT))return;selS={page:r.id,ids:new Set(id?[id]:[])};document.body.classList.add('selmode');selMark();try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
-function selOff(){selS=null;document.body.classList.remove('selmode');document.querySelectorAll('#main article.sel').forEach(a=>a.classList.remove('sel'));const b=document.getElementById('selBar');if(b)b.hidden=true}
+function selOn(id){const r=route();if(r.v!=='page'&&!(r.v==='cat'&&r.id===BK_CAT))return;selS={page:r.id,ids:new Set(id?[id]:[])};document.body.classList.add('selmode');selMark();ipPush();try{navigator.vibrate&&navigator.vibrate(15)}catch(e){}}
+function selOff(){selS=null;document.body.classList.remove('selmode');document.querySelectorAll('#main article.sel').forEach(a=>a.classList.remove('sel'));const b=document.getElementById('selBar');if(b)b.hidden=true;dlgPop()}
 function selMark(){if(!selS)return;document.querySelectorAll(SELA).forEach(a=>a.classList.toggle('sel',selS.ids.has(selId(a))));
  let b=document.getElementById('selBar');if(!b){b=document.createElement('div');b.id='selBar';document.body.appendChild(b)}b.hidden=false;const n=selS.ids.size;const L=[...selS.ids].map(id=>items.get(id)).filter(Boolean);const allDone=L.length&&L.every(i=>(itemData(i)||{}).done);
  const mv=L.length?L.map(i=>mvTargets(i).map(p=>p.id)).reduce((a,c)=>a.filter(x=>c.includes(x))):[];
@@ -2639,6 +2640,9 @@ const FINFO={title:'names',cost:'cost',rateJ:'rate',address:'address',maps:'maps
 const idot=k=>`<span class="idot${iSeenHas(k)?' seen':''}" role="button" tabindex="0" data-info="${k}" aria-label="${esc(t('infoAria'))}">i</span>`;
 /* 314: one "i" per page (and per detail). It opens every explanation that belongs to what is on screen */
 const i1=k=>idot(k).replace('class="idot','class="idot i1');
+/* what stays open on the page without being a window: the menu, a selection, photos being chosen */
+const albOn=()=>{const r=route();return r.v==='page'&&!!selMode[r.id]};
+const layOn=()=>umOpen||!!selS||albOn();
 const ipOn=()=>!!document.querySelector('.ipop-bg,.dcv-bg');
 function infoOff(){document.querySelectorAll('.ipop-bg,.dcv-bg').forEach(x=>x.remove())}
 /* a help or an open document over the page is one step in the history, like a window */
@@ -2964,24 +2968,27 @@ function goAfterDlg(h){const pushed=dlgPushed&&history.state&&history.state.dlg;
 function goHash(h){if(nOpen){nOpen=false;$('#npanel').hidden=true;$('#bell').setAttribute('aria-expanded',false)}if(location.hash==='#'+h){closeDlg();render();return}goAfterDlg(h)}
 function closeDlg(){pcOpen=null;modal=null;editorState=null;if(dlg.open)dlg.close();dlg.innerHTML='';dlgPop();const a=document.activeElement;if(a&&a.matches('input,textarea')&&(a.id==='pw'||matchMedia('(pointer:fine)').matches)){a.blur();a.focus({preventScroll:true})}}
 dlg.addEventListener('close',()=>{pcOpen=null;modal=null;editorState=null;dlgPop()});
-function dlgPop(){if(!dlgPushed||dlg.open||nOpen||ipOn())return;dlgPushed=false;if(!dlgFromPop&&history.state&&history.state.dlg){dlgSelf=Date.now();dlgLen=history.length;dlgAt=location.hash;dlgWant='';history.back()}}
+function dlgPop(){if(!dlgPushed||dlg.open||nOpen||ipOn()||layOn())return;dlgPushed=false;if(!dlgFromPop&&history.state&&history.state.dlg){dlgSelf=Date.now();dlgLen=history.length;dlgAt=location.hash;dlgWant='';history.back()}}
 /* dlgSelf: the step back asked for above is on its way. It can arrive after another window has opened, and must not close it.
    dlgWant: a page opened in the meantime, which that late step would undo; it is opened again. A new page makes the history longer (dlgLen), the step back does not */
 let dlgSelf=0,popSelf=false,dlgAt='',dlgWant='',dlgLen=0;
 function closeLayers(){let any=false;if(dlg.open){any=true;keepForm();closeDlg()}if(typeof nOpen!=='undefined'&&nOpen){any=true;nOpen=false;renderBell()}return any}
-addEventListener('popstate',e=>{if(dlgSelf&&Date.now()-dlgSelf<4000){if(history.length!==dlgLen||(history.length>49&&location.hash!==dlgAt&&location.hash!==dlgWant)){dlgLen=history.length;dlgWant=location.hash;return}dlgSelf=0;popSelf=true;setTimeout(()=>{popSelf=false},0);if(dlgWant&&!dlg.open&&!nOpen&&location.hash!==dlgWant){const w=dlgWant,at=location.hash;setTimeout(()=>{if(location.hash===at)location.hash=w},0)}if(dlg.open||nOpen||ipOn()){if(!(history.state&&history.state.dlg))try{history.pushState({dlg:1},'',location.href)}catch(x){}dlgPushed=true}return}dlgSelf=0;
+addEventListener('popstate',e=>{if(dlgSelf&&Date.now()-dlgSelf<4000){if(history.length>dlgLen||(history.length>49&&location.hash!==dlgAt&&location.hash!==dlgWant)){dlgLen=history.length;dlgWant=location.hash;return}dlgSelf=0;popSelf=true;setTimeout(()=>{popSelf=false},0);if(dlgWant&&!dlg.open&&!nOpen&&location.hash!==dlgWant){const w=dlgWant,at=location.hash;setTimeout(()=>{if(location.hash===at)location.hash=w},0)}if(dlg.open||nOpen||ipOn()||layOn()){if(!(history.state&&history.state.dlg))try{history.pushState({dlg:1},'',location.href)}catch(x){}dlgPushed=true}return}dlgSelf=0;
  /* something small is open over a window (a help, a question about a day): Back closes only that */
- const ip=ipOn(),over=ip||!!document.querySelector('dialog.tnd[open]');if(over&&(dlg.open||nOpen)){const f=ip&&(document.querySelector('.ipop-bg')||{})._f;infoOff();try{history.pushState({dlg:1},'',location.href)}catch(x){}dlgPushed=true;if(f&&f.isConnected)f.focus({preventScroll:true});return}if(ip){infoOff();dlgPushed=false;return}if(dlgPushed||dlg.open||(typeof nOpen!=='undefined'&&nOpen)){dlgFromPop=true;dlgPushed=false;closeLayers();dlgFromPop=false}});
+ const ip=ipOn(),over=ip||!!document.querySelector('dialog.tnd[open]');if(over&&(dlg.open||nOpen||layOn())){const f=ip&&(document.querySelector('.ipop-bg')||{})._f;infoOff();try{history.pushState({dlg:1},'',location.href)}catch(x){}dlgPushed=true;if(f&&f.isConnected)f.focus({preventScroll:true});return}if(ip){infoOff();dlgPushed=false;return}
+ if(layOn()&&!dlgPushed){if(selS)selOff();if(umOpen)umToggle(false)}
+ else if(layOn()){const w=dlg.open||nOpen;dlgFromPop=true;dlgPushed=false;if(w)closeLayers();else if(umOpen)umToggle(false);else if(selS)selOff();else if(albOn()){selMode[route().id]=false;selSet=new Set();render()}dlgFromPop=false;if(layOn())ipPush();return}
+ if(dlgPushed||dlg.open||(typeof nOpen!=='undefined'&&nOpen)){dlgFromPop=true;dlgPushed=false;closeLayers();dlgFromPop=false}});
 let pdT=null;addEventListener('pointerdown',e=>{pdT=e.target},true);
 const outTap=(e,x)=>e.target===x&&(!pdT||pdT===x||!pdT.isConnected);
 dlg.addEventListener('click',e=>{if(outTap(e,dlg)){keepForm();closeDlg()}});
 /* 426: Back, Esc or a tap outside with something written: the form is kept for a moment and can be opened again as it was */
-const KEEPF=['topt','ev','howmine','page','cat'],fVal=f=>JSON.stringify([...new FormData(f)].map(([k,v])=>[k,v instanceof File?v.name+v.size:v]));
+const KEEPF=['topt','ev','howmine','page','cat'],KEEPT=['xp','tx','qx','cm','dc','pk'],fTxt=f=>[...f.elements].some(x=>(x.matches('textarea')||['text','number','url'].includes(x.type))&&x.value.trim()&&x.value!==x.defaultValue),fVal=f=>JSON.stringify([...new FormData(f)].map(([k,v])=>[k,v instanceof File?v.name+v.size:v]));
 let keepN=null,keepEl=null,keepTm=0;
 function keepOff(){clearTimeout(keepTm);if(keepEl)keepEl.remove();keepEl=keepN=null}
-function keepForm(){const f=dlg.querySelector('form[data-form]');if(!f||f.dataset.draft||!KEEPF.includes(f.dataset.form)||f._s0===undefined)return;const b=f.querySelector('[type=submit]');if(b&&b.disabled&&b.dataset.ck!=='1'||fVal(f)===f._s0)return;
- keepOff();keepN={n:[...dlg.childNodes],m:modal,c:dlg.className};keepEl=document.createElement('div');keepEl.className='toast toast-u';keepEl.innerHTML=`<span role="status">${esc(t('keepT'))}</span><button type="button" class="tu-b">${ic('undo',16)}${esc(t('keepB'))}</button>`;
- keepEl.querySelector('button').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const k=keepN;keepOff();if(!k)return;if(dlg.open)closeDlg();openDlg('',k.m);dlg.className=k.c;dlg.replaceChildren(...k.n)});
+function keepForm(){const F=[...dlg.querySelectorAll('form[data-form]')].filter(f=>!f.dataset.draft);const f=F.find(f=>KEEPF.includes(f.dataset.form)?f._s0!==undefined&&fVal(f)!==f._s0:KEEPT.includes(f.dataset.form)&&fTxt(f));if(!f)return;const b=f.querySelector('[type=submit]');if(b&&b.disabled&&b.dataset.ck!=='1')return;
+ keepOff();keepN={n:[...dlg.childNodes],m:modal,c:dlg.className,pc:pcOpen};keepEl=document.createElement('div');keepEl.className='toast toast-u';keepEl.innerHTML=`<span role="status">${esc(t('keepT'))}</span><button type="button" class="tu-b">${ic('undo',16)}${esc(t('keepB'))}</button>`;
+ keepEl.querySelector('button').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const k=keepN;keepOff();if(!k)return;if(dlg.open)closeDlg();openDlg('',k.m);dlg.className=k.c;dlg.replaceChildren(...k.n);if(k.pc){pcOpen=k.pc;dlg._pcH=''}});
  document.body.appendChild(keepEl);keepTm=setTimeout(keepOff,12000)}
 dlg.addEventListener('cancel',e=>{if(e.target===dlg)keepForm()});
 /* drafts: kept on this device only; private pages only in memory */
@@ -3222,7 +3229,7 @@ document.addEventListener('click',async e=>{
   enrich(i.page,i.id,d,true)}
  else if(a==='viewPhoto')viewPhoto(id);
  else if(a==='album'){albSel[b.dataset.page]=b.dataset.v;render()}
- else if(a==='selMode'){const pg=b.dataset.page;selMode[pg]=!selMode[pg];selSet=new Set();render()}
+ else if(a==='selMode'){const pg=b.dataset.page;selMode[pg]=!selMode[pg];selSet=new Set();if(selMode[pg])ipPush();else dlgPop();render()}
  else if(a==='selPhoto'){selSet.has(id)?selSet.delete(id):selSet.add(id);render()}
  else if(a==='moveAlbum'){const pg=b.dataset.page;if(!selSet.size)return;openDlg(`<form data-form="album" data-page="${esc(pg)}">${mh(t('moveTo'),idot('gallery'))}<div class="m-b"><p class="note" style="margin:0">${esc(t('moveSub',{n:selSet.size}))}</p><label class="f" for="f_alb">${esc(t('album'))}<input id="f_alb" name="album" list="albList2" autofocus placeholder="${esc(t('albumPh'))}"><datalist id="albList2">${albumsOf(pg).map(x=>`<option value="${esc(x)}">`).join('')}</datalist></label>${albumsOf(pg).length?`<div class="pills" style="flex-wrap:wrap">${albumsOf(pg).map(x=>`<button type="button" data-act="pickAlb" data-v="${esc(x)}">${ic('folder',15)} ${esc(x)}</button>`).join('')}</div>`:''}</div><div class="m-f"><button type="button" class="btn ghost" data-act="close">${esc(t('cancel'))}</button><span class="sp"></span><button class="btn" type="submit">${esc(t('save'))}</button></div></form>`)}
  else if(a==='pickAlb'){const el=dlg.querySelector('#f_alb');if(el){el.value=b.dataset.v;el.focus()}}
@@ -3534,8 +3541,8 @@ function umPaint(){const b=$('#ubtn');if(!b)return;const pr=people.get(me)||{};c
  const h=$('#umH');if(h){h.title=t('whoQ')}if(h)h.innerHTML=`<span class="uav pn-${x||'B'}">${esc((n||'?').slice(0,1).toUpperCase())}</span><div><b>${esc(n||'…')}</b><small class="note">${esc(t('settings'))}</small></div>`;
  document.querySelectorAll('#umB .um-l').forEach(l=>{l.innerHTML=esc(t('um_'+l.dataset.k))+({me:idot('account'),site:idot('idots')}[l.dataset.k]||'')});
  const w=$('#whoBtn');if(w){w.innerHTML=ic('person',16)+esc(t('whoQ'));w.hidden=!!x}{const s=document.querySelector('.um-ad>summary>span');if(s)s.innerHTML=ic('sliders',16)+esc(t('um_adv'))}const hbb=$('#homeBtn');if(hbb)hbb.innerHTML=ic('home',16)+esc(t('hcfgT'));const bgb=$('#bgBtn');if(bgb){bgb.hidden=!canWrite;if(!bgb.querySelector('input'))bgb.innerHTML=ic('camera',16)+`<span class="bgl"></span><input type="file" accept="image/*" class="sr" data-bg="1">`;bgb.querySelector('.bgl').textContent=t('changeBgM')}const hlb=$('#helpBtn');if(hlb)hlb.innerHTML=ic('spark',16)+esc(t('helpT'));const nbb=$('#bellCfgBtn');if(nbb)nbb.innerHTML=ic('sliders',16)+esc(t('ncfgT'));const bkb=$('#backupBtn');if(bkb)bkb.innerHTML=ic('lock',16)+esc(t('bkupT'));const stb=$('#statBtn');if(stb)stb.innerHTML=ic('tick',16)+esc(t('stT'));iApply();const lo=$('#logout');if(lo&&!lo.querySelector('.lt')){const sp=document.createElement('span');sp.className='lt';lo.appendChild(sp)}if(lo)lo.querySelector('.lt').textContent=t('signOut')}
-function umToggle(v){umOpen=v===undefined?!umOpen:v;const m=$('#umenu');if(!m)return;if(!umOpen){const ad=m.querySelector('.um-ad');if(ad)ad.open=false}umPaint();m.hidden=!umOpen;$('#ubtn').setAttribute('aria-expanded',umOpen);if(umOpen){try{nOpen=false;renderBell()}catch(e){}}}
-document.addEventListener('click',e=>{if(e.target.closest('#ubtn')){umToggle();return}if(umOpen&&!e.target.closest('#umenu'))umToggle(false);else if(umOpen&&e.target.closest('#umenu a,#umenu #pwBtn'))umToggle(false)});
+function umToggle(v){const was=umOpen;umOpen=v===undefined?!umOpen:v;const m=$('#umenu');if(!m)return;if(!umOpen){const ad=m.querySelector('.um-ad');if(ad)ad.open=false}umPaint();m.hidden=!umOpen;$('#ubtn').setAttribute('aria-expanded',umOpen);if(umOpen){try{nOpen=false;renderBell()}catch(e){}ipPush()}else if(was)dlgPop()}
+document.addEventListener('click',e=>{if(e.target.closest('#ubtn')){umToggle();return}if(!umOpen)return;const a=e.target.closest('a[href^="#"]');/* a link to another page: first the step back of the menu, then the page */if(a&&!e.defaultPrevented&&!(e.ctrlKey||e.metaKey||e.shiftKey)){e.preventDefault();umOpen=false;$('#umenu').hidden=true;$('#ubtn').setAttribute('aria-expanded',false);goHash(a.getAttribute('href').slice(1));return}if(!e.target.closest('#umenu')||e.target.closest('#umenu a,#umenu #pwBtn'))umToggle(false)});
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&umOpen)umToggle(false)});
 /* empty pages: one of the cats keeps you company, with a button to add the first one */
 const CAT_SVG={
