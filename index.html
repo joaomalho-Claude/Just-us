@@ -1324,6 +1324,8 @@ html.kb .bnav,html.kb #fab,html.kb #obPill,html.kb #nwPill{visibility:hidden}htm
 @media(max-width:720px){.pg-pk>span{font-size:13px;gap:6px}.pg-pk i{font-size:12px}}
 /* 396: the other pages of the same category, one tap away */
 .sibs{display:flex;gap:20px;overflow-x:auto;scrollbar-width:none;margin:10px 0 0}.sibs::-webkit-scrollbar{display:none}.sibs a{flex:none;display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:2px 2px 0;border-bottom:3px solid transparent;font-size:15px;font-weight:600;color:var(--mute);text-decoration:none;white-space:nowrap}.sibs a small{font-size:12px;font-weight:600}.sibs a[aria-current]{color:var(--ink);border-color:var(--ccT,var(--teal2))}.sibs a:hover{color:var(--ink)}.ph:has(.sibs) .ph-x{display:none}#main .ph.cc>.wrap:has(>.sibs){padding-bottom:5px}@media(max-width:720px){.sibs{margin-top:4px;gap:18px}.sibs a{font-size:14px}}
+/* one line each under the title, so it never climbs onto the tick */
+@media(min-width:721px){.items .poster>small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}}
 </style>
 </head>
 <body>
@@ -1499,7 +1501,10 @@ async function loadNames(ids){if(!user)return;ids=[...new Set(ids.filter(x=>x&&!
 /* translation + lookups through Claude */
 const TXT=['title','text','next','possible','possibleJ','possibleI','caption'];
 /* a text that changed shows as it was written until its new translation arrives, never the old one */
-const loc=d=>{const x=d&&d.tr&&d.tr[lang];if(!x)return d;const o={...d,...x},s=d.trSrc;if(s)for(const k in x)if(typeof s[k]==='string'&&s[k]!==(d[k]||''))o[k]=d[k]||'';return o};
+const loc0=d=>{const x=d&&d.tr&&d.tr[lang];if(!x)return d;const o={...d,...x},s=d.trSrc;if(s)for(const k in x)if(typeof s[k]==='string'&&s[k]!==(d[k]||''))o[k]=d[k]||'';return o};
+/* films, series and books: the title it is known by in this language, or the original one; the one typed only when nothing was found */
+const mName=(d,ti)=>{const f=d.info;if(!f||!f.title||f.found===false||f.q!==d.title)return ti;return ti&&ti!==d.title?ti:f.nm&&f.nm[lang]||f.title};
+const loc=d=>{const o=loc0(d);if(!o||!d.info||!d.info.title)return o;const n=mName(d,o.title);return n===o.title?o:{...o,title:n}};
 const pick=(o,ks)=>Object.fromEntries(ks.filter(k=>typeof o[k]==='string'&&o[k].trim()).map(k=>[k,o[k]]));
 const srt=o=>o&&typeof o==='object'&&!Array.isArray(o)?Object.fromEntries(Object.keys(o).sort().map(k=>[k,srt(o[k])])):o;const same=(a,b)=>JSON.stringify(srt(a)||null)===JSON.stringify(srt(b)||null);
 async function trFields(f,olds,keep){const out={},need={};for(const k in f){const v=f[k];const o=olds[k];if(!v){out[k]='';continue}if(k===keep){out[k]={en:v,pt:v,it:v};continue}if(o&&nm(o)===v){out[k]=o;continue}need[k]=v;out[k]=v}
@@ -1928,7 +1933,7 @@ function catPeek(p){if(p.private||['trip','tripapp','tripplan','gallery','link',
  const day=new Map(all.map(i=>[i,dOf(i)]).filter(([,d])=>agreed(d)&&(d.endJ||d.wantedJ)>=td));const A=[...day.keys()].sort((a,b)=>String(day.get(a).wantedJ).localeCompare(String(day.get(b).wantedJ))).slice(0,1);
  const rk=RANKT.includes(p.type)?rankRows(all).rows:[];const avg=new Map(rk.map(r=>[r.i,r.avg]));
  const L=[...new Set([...A,...rk.map(r=>r.i),...all.slice().sort((a,b)=>(b.at||0)-(a.at||0))])].slice(0,3);if(!L.length)return '';
- return `<span class="pg-pk">${L.map(i=>{const d=day.get(i);const v=avg.get(i);const r0=itemData(i)||{},inf=r0.info||{};/* the same name its card has */const ti=(TYPES[p.type]||{}).look&&inf.title&&inf.found!==false?inf.title:(loc(r0)||{}).title||'…';return `<span data-pc="${esc(i.id)}" role="link" tabindex="0"><b>${esc(ti)}</b>${A.includes(i)?`<i>${esc(dShort(parseD(d.wantedJ)))}</i>`:v!==undefined?`<i>★ ${esc(nAvg(v))}</i>`:''}</span>`}).join('')}</span>`}
+ return `<span class="pg-pk">${L.map(i=>{const d=day.get(i);const v=avg.get(i);const ti=(loc(itemData(i))||{}).title||'…';return `<span data-pc="${esc(i.id)}" role="link" tabindex="0"><b>${esc(ti)}</b>${A.includes(i)?`<i>${esc(dShort(parseD(d.wantedJ)))}</i>`:v!==undefined?`<i>★ ${esc(nAvg(v))}</i>`:''}</span>`}).join('')}</span>`}
 const nAvg=v=>(Math.round(v*10)/10).toString().replace('.',lang==='en'?'.':',');
 document.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.matches&&e.target.matches('.pg-pk>[data-pc]')){e.preventDefault();e.stopPropagation();e.target.click()}},true);
 /* 396: a row with the pages of the same category (not in the trips: their top is already full) */
@@ -2292,13 +2297,14 @@ function mediaCard(i,ty){const raw=itemData(i);if(!raw)return `<article class="i
  const cov=raw.cover?blobUrl(raw.cover):(/^https:\/\/((?:upload|thumb)\.wikimedia\.org|covers\.openlibrary\.org)\//.test(inf.poster||'')?inf.poster:'');
  const bg=cov?`background-image:url('${cov}')`:`background:linear-gradient(135deg,${c1},${c2})`;
  const sub=[inf.year,isBook?(inf.author||raw.author):inf.by,inf.length||(inf.pages?inf.pages+' p.':'')].filter(Boolean).join(' · ');
+ const org=inf.title&&inf.found!==false&&inf.q===raw.title&&nrm(inf.title)!==nrm(d.title)?inf.title:'';/* its original title, when the one above is another */
  const plot=inf.plot?(inf.plot[lang]||inf.plot.en||''):'';const q=encodeURIComponent((raw.title||'')+(inf.year?' '+inf.year:''));
  const trailer=okUrl(raw.link)?raw.link:inf.trailerUrl||'https://www.youtube.com/results?search_query='+q+'+trailer';
  const imdb=inf.imdbUrl||'https://www.imdb.com/find/?q='+encodeURIComponent(raw.title||'');
  const buy=(inf.buy&&inf.buy.length?inf.buy:[{store:'Fnac',url:'https://www.fnac.pt/SearchResult/ResultList.aspx?Search='+encodeURIComponent((raw.title||'')+' '+(raw.author||inf.author||''))}]).filter(b=>okUrl(b.url));
  const isBusy=busy.has(i.id);
  return `<article data-item="${esc(i.id)}" tabindex="0" class="item ${d.done?'done':''} ${isMatch(raw)&&!ty._nr?'match':''}"><div class="poster${cov?'':' pdraw'}" style="${cov?bg:`--cc:${esc(pageCol(i.page))}`}">${cov?'':pdeco(ty.icon||'film')}
- <h3>${medHtml(i)}${esc(inf.title&&inf.found!==false?inf.title:d.title||'')}</h3>${sub?`<small>${esc(sub)}</small>`:''}${inf.genre?`<small>${esc(inf.genre)}</small>`:''}</div>
+ <h3>${medHtml(i)}${esc(d.title||'')}</h3>${org||sub?`<small>${org?`<i class="org">${esc(org)}</i>${sub?' · ':''}`:''}${esc(sub)}</small>`:''}${inf.genre?`<small>${esc(inf.genre)}</small>`:''}</div>
  ${isBusy?`<span class="busy">${esc(t('lookingUp'))}</span>`:''}
  ${ty._nr?'':rates2(raw,i.id)}
  ${stShown(i)?stHtml(i)+(pcFull?(agreed(raw)?agBox(i):'')+propsCard(i,d):''):''}
