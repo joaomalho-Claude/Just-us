@@ -1474,7 +1474,8 @@ async function loadNames(ids){if(!user)return;ids=[...new Set(ids.filter(x=>x&&!
 
 /* translation + lookups through Claude */
 const TXT=['title','text','next','possible','possibleJ','possibleI','caption'];
-const loc=d=>d&&d.tr&&d.tr[lang]?{...d,...d.tr[lang]}:d;
+/* a text that changed shows as it was written until its new translation arrives, never the old one */
+const loc=d=>{const x=d&&d.tr&&d.tr[lang];if(!x)return d;const o={...d,...x},s=d.trSrc;if(s)for(const k in x)if(typeof s[k]==='string'&&s[k]!==(d[k]||''))o[k]=d[k]||'';return o};
 const pick=(o,ks)=>Object.fromEntries(ks.filter(k=>typeof o[k]==='string'&&o[k].trim()).map(k=>[k,o[k]]));
 const srt=o=>o&&typeof o==='object'&&!Array.isArray(o)?Object.fromEntries(Object.keys(o).sort().map(k=>[k,srt(o[k])])):o;const same=(a,b)=>JSON.stringify(srt(a)||null)===JSON.stringify(srt(b)||null);
 async function trFields(f,olds,keep){const out={},need={};for(const k in f){const v=f[k];const o=olds[k];if(!v){out[k]='';continue}if(k===keep){out[k]={en:v,pt:v,it:v};continue}if(o&&nm(o)===v){out[k]=o;continue}need[k]=v;out[k]=v}
