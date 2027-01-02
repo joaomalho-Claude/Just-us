@@ -1301,6 +1301,8 @@ dialog:not(.tour){max-height:calc(100dvh - 20px - var(--st) - var(--sb))}dialog.
 html.kb dialog:not(.tour){inset-block:0;max-height:calc(var(--vvh) - 6px - var(--st));margin-bottom:var(--kbh);padding-bottom:0}
 html.kb dialog:not(.pcard):not(.tour)>form>.m-f{padding-bottom:12px}html.kb-s dialog:not(.pcard):not(.tour)>form>.m-f{position:static}
 html.kb .bnav,html.kb #fab,html.kb #obPill,html.kb #nwPill{visibility:hidden}html.kb body.in .composer{bottom:var(--kbh);padding-bottom:10px}html.kb #main:has(>.composer){padding-bottom:var(--kbh)}
+/* a very long word or link breaks instead of pushing the phone screen sideways */
+.cplan li,.tp-o,.pk-t,.crumb,.stg-n,.tsrch a,.calk,.ngr-t,#npanel a span,ol>li.wait,.ph-card .cap{overflow-wrap:anywhere;min-width:0}.stg-row .btn,.tsrch .btn{max-width:100%;white-space:normal}
 </style>
 </head>
 <body>
@@ -2437,7 +2439,7 @@ let dlgPushed=false,dlgFromPop=false;
 const DT_END={date:'end',wantedJ:'endJ',wantedI:'endI',wanted:'wantedEnd'};
 function dtCheck(f,d){const bad=(msg,n)=>{toast(msg);const el=n&&f.querySelector('[name='+n+']');if(el){const g=el.closest('.dt-end,.dt-hrs');if(g)g.hidden=false;el.focus()}return false};
  if(d.date&&d.end&&d.end<d.date)return bad(t('endBefore'),'end');
- const sameDay=!(d.end&&d.end!==d.date)&&!(d.endJ&&d.endJ!==d.wantedJ);if(okT(d.time)&&okT(d.timeEnd)&&sameDay&&d.timeEnd<d.time)return bad(t('timeBefore'),'timeEnd');return true}
+ const sameDay=!(d.end&&d.end!==d.date)&&!(d.endJ&&d.endJ!==d.wantedJ);if(okT(d.time)&&okT(d.timeEnd)&&sameDay&&d.timeEnd<d.time&&!(d.time>='12:00'&&d.timeEnd<'09:00')/* a night out ends after midnight */)return bad(t('timeBefore'),'timeEnd');return true}
 function pdSync(w){const h=w.querySelector('input[type=hidden]');const ds=[...w.querySelectorAll('.pd-c')].map(c=>c.dataset.d).sort();h.value=pdJoin(ds,w.querySelector('.pd-note').value.trim());h.dispatchEvent(new Event('input',{bubbles:true}))}
 document.addEventListener('click',e=>{const b=e.target.closest('[data-act=pdAdd],[data-act=pdDel]');if(!b)return;e.preventDefault();e.stopImmediatePropagation();const w=b.closest('.pd-f');
  if(b.dataset.act==='pdDel'){b.closest('.pd-c').remove();pdSync(w);return}
@@ -3902,7 +3904,7 @@ function calEvents(){const ev={};const add=(k,e)=>{if(!k)return;(ev[k]=ev[k]||[]
  /* one line per thing: same day and the same (or nearly the same) name become one, and a memory joins it as ♥ */
  const STOP=new Set(['no','na','nos','nas','at','the','in','de','da','do','em','a','o','e','and','of','al','il','la','le','di']);
  const toks=x=>new Set(norm(String(x||'').replace(/^♥\s*/,'')).split(/[^a-z0-9]+/).filter(w=>w&&!STOP.has(w)));
- const same=(a,b)=>{if(a.pc&&a.pc===b.pc)return true;const A=toks(a.t),B=toks(b.t);if(!A.size||!B.size)return false;let n=0;for(const w of A)if(B.has(w))n++;return n/(A.size+B.size-n)>=.5};
+ const same=(a,b)=>{if(a.pc&&a.pc===b.pc)return true;/* two things of the same list, or at different hours, are two things */if(a.pc&&b.pc&&a.h===b.h||a.ev&&b.ev||a.tm&&b.tm&&a.tm.slice(0,5)!==b.tm.slice(0,5))return false;const A=toks(a.t),B=toks(b.t);if(!A.size||!B.size)return false;let n=0;for(const w of A)if(B.has(w))n++;return n/(A.size+B.size-n)>=.5};
  for(const k in ev){const out=[];for(const e of ev[k].slice().sort((a,b)=>order[a.c]-order[b.c])){if(e.c==='trip'){out.push(e);continue}const m=out.find(x=>x.c!=='trip'&&same(x,e));if(!m){out.push(e);continue}
   if(e.c==='mem'){if(!m.mem){m.mem=1;m.t='♥ '+String(m.t).replace(/^♥\s*/,'');m.sub=(m.sub?m.sub+' · ':'')+t('withMem')}}else if(e.done)m.done=m.done||e.done;if(!m.tm&&e.tm)m.tm=e.tm}ev[k]=out}
  for(const k in ev)ev[k].sort((a,b)=>(a.tm||'').localeCompare(b.tm||'')||order[a.c]-order[b.c]);return ev}
@@ -3930,9 +3932,9 @@ function icsText(lg){const keep=lang;lang=L[lg]?lg:(icalCfg&&L[icalCfg.lang]?ica
 const ICS_SITE='https://joaomalho-claude.github.io/Just-us/';const icsGo=id=>id.startsWith('pg_')?'p-'+id.slice(3):id.startsWith('ev_')&&evs.has(id.slice(3))?dlHash('e',id.slice(3)):dlHash('i',id);
 function icsBuild(){const L=['BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//Just us//PT','CALSCALE:GREGORIAN','METHOD:PUBLISH','X-WR-CALNAME:Just us ♥','X-WR-TIMEZONE:Europe/Lisbon','REFRESH-INTERVAL;VALUE=DURATION:PT6H','X-PUBLISHED-TTL:PT6H'];
  const esc_=v=>String(v||'').replace(/\\/g,'\\\\').replace(/\n/g,'\\n').replace(/([,;])/g,'\\$1');const D=d=>String(d).replace(/-/g,'');const stamp=new Date().toISOString().replace(/[-:]/g,'').replace(/\.\d+/,'');
- const nextDay=d=>{const x=parseD(d);x.setDate(x.getDate()+1);return ymd(x)};const T=v=>v.replace(':','')+'00';
+ const nextDay=d=>{const x=parseD(d);x.setDate(x.getDate()+1);return ymd(x)};const T=v=>v.replace(':','').padStart(4,'0')+'00';
  for(const e of icsList()){L.push('BEGIN:VEVENT','UID:'+e.id+'@justus','DTSTAMP:'+stamp);
-  if(e.t1){L.push('DTSTART:'+D(e.d1)+'T'+T(e.t1));let end=e.t2&&e.t2>e.t1?D(e.d2&&e.d2>e.d1?e.d2:e.d1)+'T'+T(e.t2):null;if(!end){const [h,m]=e.t1.split(':').map(Number);const x=new Date(2000,0,1,h+2,m);end=D(e.d1)+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';if(x.getDate()!==1)end=D(nextDay(e.d1))+end.slice(8)}L.push('DTEND:'+end)}
+  if(e.t1){L.push('DTSTART:'+D(e.d1)+'T'+T(e.t1));const mu=e.d2&&e.d2>e.d1;/* several days: to the hour of the last one, or to its end; one night: to the next morning */let end=mu?e.t2?D(e.d2)+'T'+T(e.t2):D(nextDay(e.d2))+'T000000':e.t2&&e.t2!==e.t1?D(e.t2>e.t1?e.d1:nextDay(e.d1))+'T'+T(e.t2):null;if(!end){const [h,m]=e.t1.split(':').map(Number);const x=new Date(2000,0,1,h+2,m);end=D(e.d1)+'T'+String(x.getHours()).padStart(2,'0')+String(x.getMinutes()).padStart(2,'0')+'00';if(x.getDate()!==1)end=D(nextDay(e.d1))+end.slice(8)}L.push('DTEND:'+end)}
   else L.push('DTSTART;VALUE=DATE:'+D(e.d1),'DTEND;VALUE=DATE:'+D(nextDay(e.d2&&e.d2>=e.d1?e.d2:e.d1)));
   if(e.yearly)L.push('RRULE:FREQ=YEARLY');L.push('SUMMARY:'+esc_(e.title));if(e.loc)L.push('LOCATION:'+esc_(e.loc));const go=ICS_SITE+'#'+icsGo(e.id);L.push('DESCRIPTION:'+esc_((e.desc?e.desc+'\n':'')+go),'URL:'+go,'END:VEVENT')}
  L.push('END:VCALENDAR');
