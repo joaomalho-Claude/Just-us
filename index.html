@@ -3125,14 +3125,16 @@ function viewPhoto(id){const i=items.get(id);if(!i)return;const d=itemData(i);if
  ${relItemOk(i)?relChips('i:'+id):''}<p class="note">${i.by?esc(t('addedBy',{n:who(i.by)})):''}</p></div>
  ${canWrite?`<div class="m-f"><button type="button" class="btn danger" data-act="delItem" data-id="${esc(id)}">${esc(t('delete'))}</button><span class="sp"></span>${assets?`<button type="button" class="btn lemon" data-act="editPhoto" data-id="${esc(id)}">${esc(t('editPhoto'))}</button>`:''}</div>`:''}</div>`,{k:'photo',id},true)}
 dlg.addEventListener('keydown',e=>{if(pcOpen&&!ipOn()&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&!/INPUT|TEXTAREA|SELECT/.test(e.target.tagName)){e.preventDefault();pcGo(e.key==='ArrowLeft'?-1:1)}});
-const swK=()=>ipOn()?'':pcOpen?'pc':modal&&(modal.k==='photo'||modal.k==='pall')&&!(window.visualViewport&&visualViewport.scale>1.05)?modal.k:'';
+const vZoom=()=>!!window.visualViewport&&visualViewport.scale>1.05;const swK=()=>ipOn()||vZoom()?'':pcOpen?'pc':modal&&(modal.k==='photo'||modal.k==='pall')?modal.k:'';
+/* a swipe starts with one finger, on a page at its normal size, and not on something that scrolls sideways itself */
+const swOk=e=>{if(e.touches.length!==1||vZoom())return false;for(let x=e.target;x&&x!==dlg&&x.nodeType===1;x=x.parentElement)if(x.scrollWidth>x.clientWidth+2&&/auto|scroll/.test(getComputedStyle(x).overflowX))return false;return true};
 /* how much of the page the phone keyboard covers (neither iPhone nor Android shrinks the page for it) */
 (()=>{const v=window.visualViewport;if(!v)return;const H=document.documentElement,pb=document.createElement('div');pb.style.cssText='position:fixed;inset:0;visibility:hidden;pointer-events:none;z-index:-1';pb.setAttribute('aria-hidden','true');document.body.appendChild(pb);let q=0;
  const run=()=>{q=0;const a=document.activeElement;const ed=!!a&&a.matches('textarea,input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]):not([type=color]),[contenteditable=true]');const full=pb.getBoundingClientRect().height;const on=ed&&v.scale<1.05&&full-v.height>140;const was=H.classList.contains('kb');const end=!was&&a&&a.closest('.composer')&&scrollY+innerHeight>H.scrollHeight-160;
   if(!on){if(was){H.classList.remove('kb','kb-s');H.style.removeProperty('--kbh');H.style.removeProperty('--vvh')}return}
   H.style.setProperty('--kbh',Math.max(0,Math.round(full-v.height-v.offsetTop))+'px');H.style.setProperty('--vvh',Math.round(v.height)+'px');H.classList.add('kb');H.classList.toggle('kb-s',v.height<380);if(!was&&dlg.open&&dlg.contains(a))a.scrollIntoView({block:'nearest'});else if(end)scrollTo(0,H.scrollHeight)};
  const go=()=>{if(!q)q=requestAnimationFrame(run)};v.addEventListener('resize',go);v.addEventListener('scroll',go);addEventListener('focusin',go);addEventListener('focusout',go)})();
-let swp=null;dlg.addEventListener('touchstart',e=>{if(!swK()||e.touches.length!==1||e.target.closest('iframe,input,textarea,select,.qpick'))return;swp={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}},{passive:true});
+let swp=null;dlg.addEventListener('touchstart',e=>{swp=null;if(!swK()||!swOk(e)||e.target.closest('iframe,input,textarea,select,.qpick'))return;swp={x:e.touches[0].clientX,y:e.touches[0].clientY,t:Date.now()}},{passive:true});
 dlg.addEventListener('touchend',e=>{const s0=swp;swp=null;const sk=swK();if(!s0||!sk)return;const c=e.changedTouches[0];const dx=c.clientX-s0.x,dy=c.clientY-s0.y;if(Math.abs(dx)>60&&Math.abs(dx)>2*Math.abs(dy)&&Date.now()-s0.t<700){if(sk==='pc')pcGo(dx<0?1:-1);else{const b=dlg.querySelectorAll(sk==='pall'?'[data-act=pallNav]':'[data-act=photoNav]')[dx<0?1:0];if(b&&!b.disabled)b.click()}}},{passive:true});
 dlg.addEventListener('keydown',e=>{if(modal&&modal.k==='photo'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')&&e.target.tagName!=='INPUT'){const b=dlg.querySelectorAll('[data-act=photoNav]')[e.key==='ArrowLeft'?0:1];if(b&&!b.disabled)b.click()}});
 
@@ -5169,7 +5171,7 @@ addEventListener('keydown',e=>{if(!rq||rq.pend||!dlg.open||!dlg.querySelector('.
  if(/^[0-9]$/.test(e.key))sel=`[data-act=rqSet][data-v="${e.key}"]`;else if(e.key==='ArrowRight')sel='[data-act=rqSkip]';else if(e.key==='ArrowLeft')sel='[data-act=rqBack]';else if(e.key==='Backspace')sel='[data-act=rqBack]';
  if(e.key==='0'&&rq.k1){sel='[data-act=rqSet][data-v="10"]'}rq.k1=e.key==='1';if(e.key==='1'){e.preventDefault();clearTimeout(rq.kt);rq.kt=setTimeout(()=>{if(rq&&rq.k1){rq.k1=false;const b=dlg.querySelector('[data-act=rqSet][data-v="1"]');b&&b.click()}},450);return}
  if(sel){const b=dlg.querySelector(sel);if(b){e.preventDefault();clearTimeout(rq.kt);rq.k1=false;b.click()}}},true);
-(function(){let x0=null,y0=0;dlg.addEventListener('touchstart',e=>{if(!rq||!e.target.closest('.rq-c'))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+(function(){let x0=null,y0=0;dlg.addEventListener('touchstart',e=>{x0=null;if(!rq||!swOk(e)||!e.target.closest('.rq-c'))return;x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
  dlg.addEventListener('touchend',e=>{if(x0===null||!rq)return;const dx=e.changedTouches[0].clientX-x0,dy=e.changedTouches[0].clientY-y0;x0=null;if(Math.abs(dx)>70&&Math.abs(dy)<60){const b=dlg.querySelector(dx<0?'[data-act=rqSkip]':'[data-act=rqBack]');b&&b.click()}},{passive:true})})();
 
 addEventListener('click',e=>{const m=e.target.closest&&e.target.closest('.mbadge');if(!m)return;const pg=m.dataset.rqpg,cc=m.dataset.rqcat;if(!pg&&!cc)return;e.preventDefault();e.stopImmediatePropagation();rqStart(pg?{page:pg}:{cat:cc})},true);
