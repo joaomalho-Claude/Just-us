@@ -2854,7 +2854,7 @@ function txDue(x){if(x.by4||x.done)return x.by4||'';const e=txEv(x);const n=txDa
 const txDaysTo=d=>{const x=parseD(d);if(!x)return null;const n=new Date();n.setHours(0,0,0,0);return Math.round((x-n)/864e5)};
 const TMC=['#e8505b','#2f8f9d','#c98a00','#7b5bd0','#1f7a4d','#d9480f','#1864ab','#a61e4d','#5c940d','#495057'];let tmDay='';
 /* stops of a day in the order of the clock, as in the plan: two options on the same day get mixed by time; a stop with no time stays after the one before it */
-function tByTime(L){let g,last=null;return L.map((x,n)=>{if(x.g!==g){g=x.g;last=null}const m=tMin(x.time||x.tm);if(m!==null)last=m;return {x,n,m:last}}).sort((a,b)=>(a.m===null?9999:a.m)-(b.m===null?9999:b.m)||a.n-b.n).map(y=>y.x)}
+function tByTime(L){let g,last=null;return L.map((x,n)=>{if(x.g!==g){g=x.g;last=null}const m=tNext(tMin(x.time||x.tm),last);if(m!==null)last=m;x.mm=m;return {x,n,m:last}}).sort((a,b)=>(a.m===null?9999:a.m)-(b.m===null?9999:b.m)||a.n-b.n).map(y=>y.x)}
 function tMapStops(pid){const p=pages.get(pid);if(!p)return [];const m=pageMeta(p)||{};const app=m.app||'';const sd=tSlotsDoc(app)||{};const S=sd.slots||{};const z=tZone(app)||m.zone||'';const out=[];
  tDates(p).forEach((d,di)=>{const dl=[];for(const {o,id:g} of tSort(tL(S[d]))){const k=tKind(o);
   if(k==='itin'){const st=tEff(app,o).steps.filter(x=>x.name&&!/^(optional|opcional)$/i.test(String(x.time||'')));if(!st.length&&o.short)st.push({name:o.short,time:''});for(const x of st){const pl=stPlace(x.name);if(!pl)continue;dl.push({g,d,di,name:x.name,time:x.time||'',opt:o.short||o.title||'',q:pl+(z?', '+z:'')})}}
@@ -3355,7 +3355,7 @@ function tripHome(){const now=new Date();const td=ymd(now);const p=tripOn(td);if
  const app=m.app||(p.type==='tripplan'?'pg_'+p.id:'');const sd=app?tSlotsDoc(app):null;const opts=sd?tSort(tL((sd.slots||{})[td])):[];const zone=wxPlace(p);
  const stops=[];for(const x of opts){const o=x.o;let st=[];try{st=(tEff(app,{...o,id:x.id}).steps||[])}catch(e){}if(st.length)st.forEach(s=>stops.push({g:x.id,tm:s.time,name:s.name||o.short||o.title||'',opt:o.short||o.title||''}));else stops.push({g:x.id,tm:o.time||'',name:o.place||o.address||o.short||o.title||'',ad:tPlc(app,o)||o.place||'',opt:o.short||o.title||''})}
  stops.splice(0,stops.length,...tByTime(stops));
- const nm2=now.getHours()*60+now.getMinutes();const lst=sd&&td===ds[ds.length-1]?tMin(sd.last||''):null;const nS=stops.length,over=lst!==null&&nm2>lst;if(over)stops.length=0;else if(lst!==null)for(let k=stops.length-1;k>=0;k--){const v=tMin(stops[k].tm);if(v!==null&&v>lst)stops.splice(k,1)}const nx=stops.find(s=>{const v=tMin(s.tm);return v!==null&&v>=nm2-20})||stops.find(s=>tMin(s.tm)===null)||null;
+ const nm2=now.getHours()*60+now.getMinutes();const lst=sd&&td===ds[ds.length-1]?tMin(sd.last||''):null;const nS=stops.length,over=lst!==null&&nm2>lst;if(over)stops.length=0;else if(lst!==null)for(let k=stops.length-1;k>=0;k--){const v=tMin(stops[k].tm);if(v!==null&&v>lst)stops.splice(k,1)}const yd=new Date(now);yd.setDate(yd.getDate()-1);const ng=nm2<300&&sd&&ds.includes(ymd(yd))?tpRows(p,app,ymd(yd)).find(r=>r.tm&&r.m>=1440&&r.m>=1420+nm2):null;/* still out: what is left of last night comes first */const nx=ng?{tm:ng.tm,name:ng.name,opt:''}:stops.find(s=>s.mm!==null&&s.mm>=nm2-20)||stops.find(s=>tMin(s.tm)===null)||null;
  const w=wxFor(p);const wd=w&&w.days&&w.days[td];const tx=txList(p.id).filter(x=>x.day===td).sort((a,b)=>String(a.time||'').localeCompare(String(b.time||'')));
  const dq=nx&&nx.name?(nx.ad||stPlace(nx.name)):'';const dir=dq?`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(dq+(zone&&!dq.toLowerCase().includes(zone.toLowerCase())?', '+zone:''))}`:'';
  return `<div class="today thome"><h2><a href="#p-${esc(p.id)}">${esc(t('tripDay',{n,m:ds.length}))} · ${esc(ptitle(p))}</a> <small>${dT(td,esc(tDay(td)))}</small>${idot('tripToday')}${wd?` <span class="th-wx">${wxDay(wd)}</span>`:''}</h2>
@@ -4158,7 +4158,9 @@ const tKey=o=>o.src?String(o.src):o.id;
 function tPageOf(app){for(const p of pages.values())if((p.type==='tripapp'||p.type==='tripplan')&&(pageMeta(p)||{}).app===app)return p;return null}
 const tZone=app=>{const p=tPageOf(app);const z=p&&(pageMeta(p)||{}).zone;return z||(p&&p.type==='tripapp'?WN.P:'')};
 function tEff(app,o){const st=apps.get(app+'_state')||{};const sv=st.days&&st.days[tKey(o)];if(sv&&Array.isArray(sv.steps))return {steps:sv.steps.map(x=>({time:String(x.time||''),name:String(x.name||''),note:String(x.note||'')})),custom:true};return {steps:o.steps||[],custom:false}}
-const tMin=s=>{const m=/^(\d{1,2})[:h.](\d{2})/.exec(String(s||'').trim());return m?(+m[1])*60+(+m[2]):null};
+const tMin=s=>{const m=/^(\d{1,2})(?:[:h.](\d{2})|h(?!\d))/.exec(String(s||'').trim());return m?(+m[1])*60+(+m[2]||0):null};
+/* a plan that goes on after midnight: 00:30 after 23:00 is the end of the night, not the start of the day */
+const tNext=(m,last)=>m!==null&&last!==null&&m<420&&last-m>=720?m+1440:m;
 const tAfter=(time,lim)=>{const a=tMin(time),b=tMin(lim);return a!==null&&b!==null&&a>b};
 function tLate(app,o,lim){return tEff(app,o).steps.filter(x=>tAfter(x.time,lim)).length}
 /* reads a JS array literal from the guide's own code without running it */
@@ -4402,7 +4404,7 @@ function tpRows(p,app,d){const S=(tSlotsDoc(app)||{}).slots||{};const z=tZone(ap
  const dir=q=>'https://www.google.com/maps/dir/?api=1&destination='+encodeURIComponent([q,z].filter(Boolean).join(', '));
  for(const x of tSort(tL(S[d]))){const o={...x.o,id:x.id};const kd=tKind(o);const st=kd==='itin'?tEff(app,o).steps.filter(s=>s.name||s.time):[];
   const tx=txs.filter(y=>y.opt===x.id);tx.forEach(y=>used.add(y.id));const docs=[...new Set([...attList(x.id).map(y=>y.id),...tx.flatMap(txDocs)])];const todo=docs.length?[]:tx.filter(y=>!y.done);
-  if(st.length){let last=null;st.forEach((s,i)=>{const m=tMin(s.time);if(m!==null)last=m;R.push({m:last,n:n++,tm:s.time,name:s.name||o.short||'',sub:s.note||'',oid:x.id,dir:stPlace(s.name)?dir(stPlace(s.name)):'',done:o.done,docs:i?[]:docs,todo:i?[]:todo})})}
+  if(st.length){let last=null;st.forEach((s,i)=>{const m=tNext(tMin(s.time),last);if(m!==null)last=m;R.push({m:last,n:n++,tm:s.time,name:s.name||o.short||'',sub:s.note||'',oid:x.id,dir:stPlace(s.name)?dir(stPlace(s.name)):'',done:o.done,docs:i?[]:docs,todo:i?[]:todo})})}
   else R.push({m:tMin(o.time),n:n++,tm:o.time||'',name:o.short||o.title||'…',sub:kd==='itin'?(o.title&&o.title!==o.short?o.title:o.sub||''):[t('tk_'+kd),o.venue||o.address].filter(Boolean).join(' · '),oid:x.id,k:kd,dir:okUrl(o.dirs)?o.dirs:kd==='itin'?'':dir([o.short||o.title,o.venue,o.address].filter(Boolean).join(', ')),done:o.done,docs,todo})}
  for(const x of txs){if(used.has(x.id))continue;R.push({m:tMin(x.time),n:n++,tm:x.time||'',name:x.title||'…',sub:t('txk_'+(x.kind||'event')),tix:1,docs:txDocs(x),todo:x.done?[]:[x],done:false})}
  return R.sort((a,b)=>(a.m===null?9999:a.m)-(b.m===null?9999:b.m)||a.n-b.n)}
